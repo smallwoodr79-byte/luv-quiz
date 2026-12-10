@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>LUV Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: break-room arcade, upbeat and quick
+   IDEA: the tunnel's neon arch sign, lit up as an arcade marquee
+   PICTURE: each game is a cabinet card; the games themselves fill the screen
+   COLOUR and TYPE: tunnel blue, foam pink, suds cyan; Barlow Condensed + Barlow
+   LAYOUT: player card, power-ups, game cabinets, leaderboard, demo panel */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fc,#0b1220);--ink:light-dark(#0d1b2a,#e8eef7);--mut:light-dark(#4a5868,#9fb0c4);--blue:#0b4fc4;--deep:#0a2f7a;--pink:#ff3d7f;--cyan:#2ec4e6;--card:light-dark(#fff,#121c2f);--line:light-dark(#d6dee9,#24324a);--ok:#12805c;--bad:#c62839;--gold:#f5b700}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.top{background:var(--deep);color:#fff;padding:14px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:800 30px/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.5px}.top h1 span{color:var(--pink)}
+.home{display:inline-flex;align-items:center;background:var(--pink);color:#fff;font:600 16px Barlow;text-decoration:none;min-height:44px;padding:0 18px;border-radius:999px;border:0}
+.sp{flex:1}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font:800 24px/1.1 "Barlow Condensed";margin:0 0 10px}
+.me{display:flex;gap:14px;align-items:center}
+.badge{width:64px;height:64px;border-radius:16px;background:linear-gradient(160deg,var(--pink),#c21f5c);color:#fff;display:grid;place-items:center;font:800 30px/1 "Barlow Condensed";flex:none;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.badge small{display:block;font:600 11px Barlow;opacity:.9;margin-top:-6px}
+.xp{height:10px;background:var(--line);border-radius:5px;margin-top:6px;overflow:hidden}.xp div{height:100%;background:var(--cyan);border-radius:5px}
+.mut{color:var(--mut);font-size:14px}
+.pus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pu{border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;line-height:1.2}
+.pu b{display:block;font:800 16px/1.1 "Barlow Condensed";margin-bottom:2px}
+.pu.on{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 14%,transparent)}
+.pu.off{opacity:.5}
+.games{display:grid;gap:12px}
+.gm{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;color:inherit;width:100%}
+.gm:hover,.gm:focus-visible{border-color:var(--pink);outline:none}
+.gm svg{width:88px;height:88px;border-radius:12px}
+.gm b{font:800 24px/1.05 "Barlow Condensed";display:block}
+.gm .play{display:inline-block;margin-top:6px;background:var(--pink);color:#fff;border-radius:999px;padding:4px 14px;font-weight:600;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:8px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-weight:600;white-space:nowrap}td.r{width:28px;color:var(--mut);font-weight:600}tr.you td{background:color-mix(in srgb,var(--pink) 14%,transparent);font-weight:600}
+.btn{min-height:48px;border:0;border-radius:12px;padding:10px 20px;background:var(--blue);color:#fff;font-weight:600;font-size:17px}
+.btn.pink{background:var(--pink)}.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.demo{border:2px dashed var(--line);background:transparent}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chk{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px}.chk input{width:20px;height:20px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+/* game screens */
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font:800 20px/1 "Barlow Condensed";margin-bottom:8px;flex-wrap:wrap}
+.hud .g{color:var(--mut)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.vs div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+.vs b{display:block;font:800 22px/1 "Barlow Condensed"}
+.vs .gh{opacity:.8;border-style:dashed}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 12px}.bar div{height:100%;background:var(--pink)}
+.qq{font:600 20px/1.3 Barlow;margin:6px 0 12px}
+.opts{display:grid;gap:8px}
+.opt{min-height:52px;text-align:left;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}.opt.gone{display:none}
+.pubtns{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.pubtns button{min-height:44px;border-radius:999px;border:2px solid var(--cyan);background:transparent;color:var(--ink);padding:0 14px;font-weight:600}.pubtns button:disabled{opacity:.35}
+.fb{min-height:44px;margin-top:10px;font-size:15px}
+.pkgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.pkg{min-height:64px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 20px/1.05 "Barlow Condensed";padding:8px}
+.pkg small{display:block;font:600 13px Barlow;color:var(--mut)}
+.pkg.hint{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 40%,transparent)}
+.pkg:disabled{opacity:.4}.opt.hint{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 40%,transparent)}.pkg.sel{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--card))}.pkg.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}.pkg.wrong{border-color:var(--bad)}
+.lane{position:relative;background:linear-gradient(180deg,#0f2a6b,#081b46);border-radius:14px;padding:14px;color:#fff;overflow:hidden;min-height:250px}
+.lane svg{width:min(260px,70%);display:block;margin:0 auto}
+.say{background:#fff;color:#0d1b2a;border-radius:12px;padding:8px 12px;font-weight:600;max-width:300px;margin:0 auto 8px;position:relative;text-align:center}
+.clues{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.clues span{background:rgba(255,255,255,.15);border-radius:999px;padding:3px 10px;font-size:14px}
+.pat{height:8px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:10px;overflow:hidden}.pat div{height:100%;background:var(--gold)}
+.cv{position:relative;width:100%;border-radius:14px;overflow:hidden;touch-action:none;background:#081b46}
+.cv canvas{display:block;width:100%}
+.turbo{min-height:48px;border-radius:999px;border:0;background:var(--gold);color:#0d1b2a;font:800 18px "Barlow Condensed";padding:0 18px}
+.pubtns .turbo{background:var(--gold);border-color:var(--gold);color:#0d1b2a;font:800 18px "Barlow Condensed";min-width:120px}.pubtns .turbo:disabled{background:#556;border-color:#556;color:#ccd;opacity:1}
+.big{font:800 clamp(48px,14vw,80px)/1 "Barlow Condensed";color:var(--pink)}
+.win{font:800 32px/1.1 "Barlow Condensed";margin:4px 0}
+.note{font-size:13px;color:var(--mut)}
+.match{display:flex;align-items:center;gap:12px;margin:10px 0}.match .av{width:48px;height:48px;border-radius:12px;background:var(--line);display:grid;place-items:center;font:800 22px "Barlow Condensed";flex:none}
+@media(max-width:520px){.pus{grid-template-columns:repeat(2,minmax(0,1fr))}.chips{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ring{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;background:linear-gradient(180deg,#0f2a6b,#081b46);border-radius:14px;padding:12px;color:#fff;margin-bottom:8px}
+.ftr{text-align:center;font-weight:600;font-size:14px}.ftr svg{width:min(110px,100%);display:block;margin:4px auto 0}
+.ftr.hit svg{animation:hit .35s}@keyframes hit{0%,100%{transform:translateX(0)}30%{transform:translateX(-8px) rotate(-6deg)}60%{transform:translateX(6px)}}
+#f2.hit svg{animation:hit2 .35s}@keyframes hit2{0%,100%{transform:scaleX(-1)}30%{transform:scaleX(-1) translateX(-8px) rotate(-6deg)}60%{transform:scaleX(-1) translateX(6px)}}
+.hp{height:10px;background:rgba(255,255,255,.2);border-radius:5px;overflow:hidden}.hp div{height:100%;background:#12d18e;transition:width .25s}
+.pow{font:800 18px/1 "Barlow Condensed";color:var(--gold);min-width:70px;text-align:center;align-self:center;opacity:0}.pow.on{animation:pw .9s}@keyframes pw{0%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1)}}
+.prompt{background:var(--deep);color:#fff;border-radius:12px;padding:10px 14px;font-size:17px;min-height:46px;margin-bottom:8px;text-align:center}
+.menu{margin-top:8px}.menu .pkg{font-size:17px;min-height:52px}
+.mm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mc{min-height:86px;border-radius:12px;border:0;padding:6px;font:600 14px/1.2 Barlow;color:transparent;background:repeating-linear-gradient(45deg,var(--deep),var(--deep) 8px,#0d3a91 8px,#0d3a91 16px);transition:transform .15s}
+.mc span{display:block}.mc.up{color:#fff}.mc.up.cu{background:#c21f5c}.mc.up.an{background:#0b4fc4}
+.mc.done{opacity:.35}.mc.no{outline:3px solid var(--bad)}.mc.hintc{outline:3px solid var(--gold)}
+@media(min-width:560px){.mm{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ptrack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pt{border:2px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;line-height:1.2;opacity:.6}
+.pt b{display:block;font:800 17px/1.1 "Barlow Condensed";color:var(--pc)}.pt span{display:block;font-weight:600}.pt small{display:block;color:var(--mut);margin-top:2px}
+.pt em{display:block;font-style:normal;font-weight:700;margin-top:4px}.pt.got{opacity:1;border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,transparent)}
+.need{margin:0;padding-left:20px;font-size:15px}.need li.ok{color:var(--ok)}.need li.ok::marker{content:"✓  "}
+.tb{display:inline-block;font:700 11px/1 Barlow;padding:3px 7px;border-radius:999px;background:var(--pc);color:#0d1b2a;vertical-align:middle}
+.prizepop{border:2px solid var(--pc);background:color-mix(in srgb,var(--pc) 14%,var(--card));border-radius:14px;padding:12px;margin:10px 0}
+@media(max-width:520px){.ptrack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<div class="top"><a class="home" href="../">← All quizzes</a><h1>LUV <span>Arcade</span></h1><span class="sp"></span></div>
+<div class="wrap" id="app"></div>
+<script>{
+const BANK=[{"q": "What's the first product that hits the car in the tunnel?", "o": ["Presoak", "Tire Shine", "Carnauba Wax", "Drying agent"], "e": "Presoak loosens road grime first so every product after it works better."}, {"q": "What are the four stations of the wash, in order?", "o": ["Loosen, Clean, Shine & protect, Dry & finish", "Clean, Dry, Loosen, Shine", "Dry, Shine, Clean, Loosen", "Shine, Loosen, Dry, Clean"], "e": "Loosen the dirt, clean it off, protect the paint, then dry and finish."}, {"q": "A customer's front bumper is covered in bugs. What helps?", "o": ["Bug Remover", "Glass Cleaner", "Bubblegum scent", "Tire Shine"], "e": "Bug Remover softens dried bugs so they slide off instead of being scrubbed."}, {"q": "Which product cuts through heavy road film on really dirty cars?", "o": ["TPR 100", "Flash Wax Blue", "Infusions Bubblegum", "Glass Cleaner"], "e": "TPR 100 is our heavy-duty grime cutter."}, {"q": "Kids in the back seat are pointing at the colored foam. Which product is that?", "o": ["Fusion Bath", "Lime Off", "X55", "Presoak"], "e": "Fusion Bath is the colorful foam. It cleans and gets the paint ready for protection."}, {"q": "Why does the wash use lots of thick suds?", "o": ["So the brushes glide gently over the paint", "Only so it looks cool", "To dry the car", "To add scent"], "e": "Hi Suds Red is slick and thick, which helps the brushes glide."}, {"q": "Which station does wax belong to?", "o": ["Shine & protect", "Loosen", "Clean", "Behind the scenes"], "e": "Waxes, sealants and coatings all go on after the car is clean."}, {"q": "What does Carnauba Wax do for the car?", "o": ["Adds shine and makes water bead up", "Removes bugs", "Cleans the wheels", "Adds scent"], "e": "Carnauba is the classic wax: great shine and rain beads right off."}, {"q": "What does the drying agent (X55) do?", "o": ["Turns water into beads so the blowers push it off", "Adds scent", "Cleans the wheels", "Shines the tires"], "e": "Beads blow off much easier than a flat sheet of water. That means fewer spots."}, {"q": "What's the finishing touch people notice when the car rolls out?", "o": ["Shiny black tires", "The presoak", "The equipment cleaner", "The foam color"], "e": "Tire Shine makes tires dark and glossy. It makes the whole car look new."}, {"q": "What does our Glass Cleaner give the customer?", "o": ["Streak-free glass and a clearer view", "Shiny tires", "Bug-free bumper", "A fresh smell"], "e": "Clean, streak-free glass makes driving easier, especially at night."}, {"q": "Why does the car smell like bubblegum after the wash?", "o": ["Infusions Bubblegum scent is added", "It's the wax", "It's the tire shine", "It's the drying agent"], "e": "Infusions Bubblegum is a scent. It doesn't clean, it makes the car smell fresh."}, {"q": "What is Lime Off used for?", "o": ["Keeping our equipment free of buildup; never on cars", "Shining tires", "Cleaning bugs", "Making foam"], "e": "Lime Off is behind the scenes. It keeps our equipment running right."}, {"q": "Is it ever okay to pour one chemical into another?", "o": ["Never. Chemicals should never be mixed", "Yes, if they're the same color", "Yes, if a customer asks", "Only on slow days"], "e": "Some of our products fight each other and can splash or heat up. Never mix."}, {"q": "What should you wear near full-strength product in the drums?", "o": ["Gloves and eye protection", "Nothing special", "Just a hat", "Sunglasses only"], "e": "Full-strength product can burn skin and eyes. Gloves and eye protection every time."}, {"q": "A customer asks about the brown dust on their wheels. What is it?", "o": ["Brake dust", "Old wax", "Pollen", "Tire rubber"], "e": "That's brake dust. Cleantech is built for brake dust, rust specks and mineral spots."}, {"q": "\"It's going to rain this week, why wash?\" Best answer?", "o": ["\"Our protection makes rain bead off, so dirt doesn't stick as much.\"", "\"You're right, come back next week.\"", "\"Rain doesn't matter.\"", "\"The car will be dirty anyway.\""], "e": "Wax, sealant and coatings help water and dirt slide off, so the car stays cleaner in the rain."}, {"q": "\"Ceramic? Isn't that a detail-shop thing?\" What's a good answer?", "o": ["\"It is, and we put ceramic protection on right in the tunnel.\"", "\"No, it's just soap.\"", "\"I don't know.\"", "\"It's only for tires.\""], "e": "Cerabond is our ceramic-style protection. It adds gloss and repels water."}, {"q": "A customer wants the best protection we have. Which product do you talk about?", "o": ["Graphene Xtreme", "Hi Suds Red", "Presoak", "Glass Cleaner"], "e": "Graphene Xtreme is our top protection: deepest gloss and strongest water beading."}, {"q": "\"What's the difference between wax and a sealant?\"", "o": ["Wax adds shine and beading; sealant leaves a protective layer so dirt doesn't stick as easily", "They're exactly the same", "Sealant is only for glass", "Wax is only for tires"], "e": "Both help. Wax is about shine; sealant is about keeping the car cleaner between washes."}, {"q": "What's the difference between Flash Wax Blue and Graphene Xtreme?", "o": ["Flash Wax is a quick shine; Graphene is our top-tier protection", "Flash Wax cleans bugs", "Graphene is a scent", "No difference"], "e": "Flash Wax gives a fresh look. Graphene gives deeper gloss and longer-lasting protection."}, {"q": "\"I always get water spots when I wash at home.\" What do you tell them?", "o": ["\"Our drying agent and blowers get the water off so it doesn't spot.\"", "\"That's normal, nothing helps.\"", "\"Use more soap.\"", "\"Don't wash your car.\""], "e": "X55 turns the water into beads and the blowers push them off. Less water left means fewer spots."}, {"q": "\"Won't the brushes scratch my car?\" Best answer?", "o": ["\"We use thick, slick suds so the brushes glide gently over the paint.\"", "\"Probably, but it's cheap.\"", "\"We don't use soap.\"", "\"Only on dark cars.\""], "e": "Hi Suds and our foams keep the surface slick so the brushes glide."}, {"q": "A customer just got back from a road trip, bugs everywhere. What do you mention?", "o": ["Bug Remover softens them, and protection helps the next batch come off easier", "Just glass cleaner", "Bubblegum scent", "Nothing, bugs can't be removed"], "e": "Bug Remover handles today. A protection coat helps bugs and dirt release easier next time."}, {"q": "\"My tires always look dull and brown.\" What helps?", "o": ["Tire Shine", "Lime Off", "Presoak only", "Glass Cleaner"], "e": "Tire Shine makes tires dark and glossy."}, {"q": "What does Fusion Prime do?", "o": ["Boosts the cleaning foam so it cleans deeper", "Adds scent", "Dries the car", "Shines the tires"], "e": "Fusion Prime gives the cleaning foam extra power."}, {"q": "\"If I get protection, why wash so often?\"", "o": ["Sun, rain and road grime wear it down; regular washes keep it topped up", "You don't need to wash again", "Protection lasts forever", "Washing removes all protection"], "e": "Protection wears over time. Coming back often keeps it working. That's why membership makes sense."}, {"q": "What's the best way to explain the whole wash in one sentence?", "o": ["\"We loosen the dirt, clean it off, protect the paint and dry it.\"", "\"It's just soap and water.\"", "\"The machine does stuff.\"", "\"I'm not sure.\""], "e": "Four stations: Loosen, Clean, Shine & protect, Dry & finish."}, {"q": "A customer asks, \"What's that pink and blue foam for?\" Best answer?", "o": ["\"That's our color foam. It cleans and preps your paint for protection.\"", "\"It's just for looks.\"", "\"It's a drying agent.\"", "\"It's tire shine.\""], "e": "Fusion Bath cleans and preps the surface for the protection that comes next."}, {"q": "How do you make an upgrade suggestion without being pushy?", "o": ["Ask what bugs them about their car, then match a product to it", "Tell them the basic wash is bad", "Repeat the price three times", "Don't talk about upgrades"], "e": "Bugs, dull tires, water spots, rain coming? Each one has a product that solves it."}, {"q": "Water sits at 7 on the pH scale. Our presoak sits around 13. What does a high number mean?", "o": ["It's a strong cleaner that breaks down grease and oil", "It's an acid", "It's a wax", "It's plain water"], "e": "High pH (alkaline) products break down grease, oil and road film."}, {"q": "Each step on the pH scale is 10 times stronger. About how much stronger than water is a pH 13 presoak?", "o": ["About a million times", "About 6 times", "About 2 times", "About 60 times"], "e": "From 7 to 13 is six steps: 10×10×10×10×10×10 = one million."}, {"q": "Why does the wash hit the car with a strong cleaner first and an acid cleaner after?", "o": ["Each removes a different kind of dirt, and the acid balances out the first cleaner", "To change foam colors", "Because one is cheaper", "It makes the car dry faster"], "e": "The high-pH cleaner removes grease and bugs. The low-pH cleaner removes minerals and brake dust and leaves the surface ready for protection."}, {"q": "What kind of dirt is an acid cleaner like Cleantech best at?", "o": ["Minerals, rust specks and brake dust", "Grease and oil", "Dried bugs", "Tree sap"], "e": "Acids dissolve mineral and metal deposits, like the iron in brake dust."}, {"q": "How does soap and foam actually lift dirt off the car?", "o": ["One end of the soap grabs dirt, the other end grabs water, so the rinse carries it off", "It scrubs like sandpaper", "It evaporates with the dirt", "It dyes the dirt"], "e": "Soap molecules hook dirt on one side and water on the other. The rinse washes both away."}, {"q": "Presoak and TPR 100 include an ingredient (EDTA) that grabs hard-water minerals. Why?", "o": ["So the soap works better and the car spots less", "To add color", "To add scent", "To shine the tires"], "e": "Hard-water minerals fight soap and leave spots. EDTA locks them up."}, {"q": "Why does Carnauba Wax stick to the paint?", "o": ["Its ingredients are positively charged and are attracted to the car's surface, like a magnet", "It's glue", "It freezes on", "It's heated on"], "e": "Wax ingredients carry a positive charge. A washed car surface carries a negative one, so they cling."}, {"q": "Why does turning water into beads help the car dry?", "o": ["Beads roll and blow off easily; a flat sheet of water clings", "Beads evaporate instantly", "Beads are warmer", "It doesn't help"], "e": "A flat film of water hangs on. Beads let the blowers push it right off."}, {"q": "Why must acid products like Lime Off never touch presoak?", "o": ["Acid and strong cleaner react, with heat and splashing", "They'd change color", "They'd smell bad", "It's fine to mix them"], "e": "The Lime Off safety sheet lists strong bases (like presoak) as things it must never mix with."}, {"q": "Which of our products carry the word \"Danger\" because they can burn skin and eyes?", "o": ["The acid products: Lo pHoam, Fusion Bath, Fusion Prime, Lime Off, Cleantech", "Flash Wax Blue", "Glass Cleaner", "None of them"], "e": "\"Danger\" is the stronger warning word. The acid products all carry it at full strength."}, {"q": "What does SDS stand for?", "o": ["Safety Data Sheet", "Soap Dilution Standard", "Store Daily Summary", "Shine Delivery System"], "e": "Every chemical has a Safety Data Sheet. It tells you what's in it and what to do if something goes wrong."}, {"q": "Which SDS section lists what's in the product?", "o": ["Section 3", "Section 1", "Section 9", "Section 14"], "e": "Section 3 is the ingredient list. Section 1 names the product."}, {"q": "Someone gets chemical in their eye. Which SDS section tells you what to do?", "o": ["Section 4: First aid", "Section 3", "Section 9", "Section 14"], "e": "Section 4 is first aid. Flush with water and get help right away."}, {"q": "Hi Suds Red contains a small amount of a preservative. What's it for?", "o": ["Keeps bacteria from spoiling the product in the drum", "Makes suds", "Adds scent", "Shines tires"], "e": "Like food, soap can spoil. The preservative keeps it fresh."}, {"q": "\"Your chemicals are going to hurt my paint.\" Best answer?", "o": ["\"They're made for cars and our system mixes them to the right strength.\"", "\"Maybe, we're not sure.\"", "\"Only on old cars.\"", "\"Don't worry about it.\""], "e": "Our products are automotive care products, and the equipment dilutes them before they touch the car."}, {"q": "How many monthly membership packages does LUV offer?", "o": ["Four", "Two", "Six", "One"], "e": "First LUV, Lotta LUV, All the LUV and True LUV."}, {"q": "What's our entry-level membership?", "o": ["First LUV", "True LUV", "All the LUV", "Lotta LUV"], "e": "First LUV is $22.99 a month: Superior Wash, Quality Dry, Free Vacuums, Unlimited Washes."}, {"q": "What's our top membership?", "o": ["True LUV", "First LUV", "Lotta LUV", "All the LUV"], "e": "True LUV is the top plan at $41.99 a month, with Graphene."}, {"q": "How much is Lotta LUV per month?", "o": ["$29.99", "$22.99", "$36.99", "$41.99"], "e": "Lotta LUV is $29.99 a month."}, {"q": "How much is All the LUV per month?", "o": ["$36.99", "$29.99", "$41.99", "$22.99"], "e": "All the LUV is $36.99 a month."}, {"q": "How much is True LUV per month?", "o": ["$41.99", "$36.99", "$49.99", "$29.99"], "e": "True LUV is $41.99 a month."}, {"q": "Which is the first package that includes Tire Shine?", "o": ["Lotta LUV", "First LUV", "Only True LUV", "None of them"], "e": "Lotta LUV adds Tire Shine, Carnauba Bath, Wheel Cleaner and Triple Foam Conditioner."}, {"q": "Which package adds Ceramic Extreme protection?", "o": ["All the LUV", "First LUV", "Lotta LUV", "None of them"], "e": "All the LUV adds Ceramic Extreme, plus 2X Clear Coat, 2X Wheel Cleaner, Entrance Bath and Fusion Prime."}, {"q": "Which package has Graphene?", "o": ["True LUV", "All the LUV", "Lotta LUV", "First LUV"], "e": "Graphene is only in True LUV, our top plan."}, {"q": "What do ALL memberships include?", "o": ["Superior Wash, Quality Dry, Free Vacuums, Unlimited Washes", "Graphene", "Ceramic Extreme", "Tire Shine"], "e": "Those four come with every plan, starting at First LUV."}, {"q": "Does each package include everything in the package below it?", "o": ["Yes, each step adds more on top", "No, each one is totally different", "Only True LUV does", "Only First LUV does"], "e": "Lotta includes First LUV plus more, All the LUV includes Lotta plus more, and True LUV includes All the LUV plus Graphene."}, {"q": "Carnauba Bath, Wheel Cleaner and Triple Foam first show up in which package?", "o": ["Lotta LUV", "First LUV", "All the LUV", "True LUV"], "e": "They come in at Lotta LUV, along with Tire Shine."}, {"q": "2X Clear Coat and 2X Wheel Cleaner first show up in which package?", "o": ["All the LUV", "Lotta LUV", "First LUV", "Not in any package"], "e": "All the LUV doubles up on clear coat and wheel cleaner."}, {"q": "What does \"Family Plan eligible\" mean?", "o": ["Members can add other family vehicles to their membership", "Only families can join", "Kids wash free", "It's a different car wash"], "e": "Every monthly plan is Family Plan eligible. Members add vehicles in the LUV app."}, {"q": "Where can members manage their plan, billing and Family Plan vehicles?", "o": ["The LUV Car Wash app", "Only by calling corporate", "Only at the pay station", "They can't"], "e": "The LUV app handles membership, billing history and Family Plan vehicles."}, {"q": "A car pulls up. What's the best first move?", "o": ["Smile, greet them and ask a question about their car", "Read the price list right away", "Wait for them to talk first", "Point at the most expensive sign"], "e": "A friendly greeting and one question gets them talking, and tells you what they need."}, {"q": "You see brake dust all over a customer's wheels. What do you do?", "o": ["Point it out and recommend a package with wheel cleaner", "Ignore it", "Tell them their car is dirty", "Recommend First LUV only"], "e": "Name what you see, then the package that fixes it. Lotta adds Wheel Cleaner; All the LUV doubles it."}, {"q": "Which of these is a BENEFIT statement?", "o": ["\"Rain beads right off and your car stays cleaner longer.\"", "\"It has Ceramic Extreme.\"", "\"It's package number three.\"", "\"It costs $36.99.\""], "e": "Features are names. Benefits are what the customer gets. People buy benefits."}, {"q": "What's the best way to pick which package to recommend?", "o": ["Ask how often they wash and what bugs them about the car, then match it", "Always start with True LUV, then step down", "Always offer the cheapest one first", "Don't mention packages unless they ask"], "e": "Listen first. Recommend what fits their car and how often they wash."}, {"q": "Going from Lotta LUV to All the LUV is $7 more a month. Best way to say it?", "o": ["\"That's less than a quarter a day.\"", "\"It's a lot more, sorry.\"", "\"It's $84 more a year.\"", "Don't mention the price"], "e": "$7 a month is about 23 cents a day. Small numbers feel easy."}, {"q": "True LUV costs how much more than All the LUV per month?", "o": ["$5", "$10", "$7", "$15"], "e": "$41.99 minus $36.99 is $5 a month to get Graphene."}, {"q": "You've made your recommendation. What's next?", "o": ["Ask for it: \"Want me to set that up today?\" Then let them answer", "Keep talking until they agree", "Walk away", "Lower the price"], "e": "A clear ask, then silence. Let them decide."}, {"q": "The customer mentions their spouse has a car too. What do you bring up?", "o": ["The Family Plan", "Nothing", "The annual First LUV", "Fleet accounts"], "e": "Every monthly plan is Family Plan eligible."}, {"q": "\"I only wash my car once in a while.\" Best response?", "o": ["Match a single wash to what the car needs today. If they start coming twice a month or more, membership pays off", "Then don't bother.", "Everyone needs True LUV.", "Push a membership anyway"], "e": "Under twice a month, a single wash usually fits. 2+ a month, membership."}, {"q": "It's pollen season in Atlanta. Why is that a great time to sell memberships?", "o": ["Cars get dirty every day, so unlimited washes make sense", "Nobody washes cars in spring", "Pollen cleans the car", "It isn't"], "e": "When cars get dirty fast, unlimited washing is easy to sell."}, {"q": "A customer says \"I'll think about it.\" What do you do?", "o": ["Ask kindly if there's a question you can answer, then respect their choice", "Pressure them until they say yes", "Ignore them", "Tell them the offer ends today"], "e": "A soft question can uncover the real concern. If it's still no, that's okay."}, {"q": "The customer says no to the upgrade. What now?", "o": ["Thank them, smile and give them a great wash", "Argue", "Act annoyed", "Give them a worse wash"], "e": "How you treat a \"no\" decides if they come back and buy next time."}, {"q": "A customer asks something you don't know the answer to. What do you do?", "o": ["Say you'll find out and get your lead", "Make up an answer", "Say \"I don't know\" and walk away", "Change the subject"], "e": "Never guess on prices or policies. Get the right answer."}, {"q": "About how much does All the LUV annual ($249.99) save vs. paying monthly for a year?", "o": ["About $194", "About $50", "About $10", "Nothing"], "e": "$36.99 × 12 = $443.88. $443.88 − $249.99 = $193.89."}, {"q": "What's a simple way to explain the package ladder?", "o": ["\"Each step up keeps everything and adds more protection.\"", "\"They're all the same.\"", "\"The more you pay, the faster the wash.\"", "\"Only True LUV includes vacuums.\""], "e": "Each package includes the one below it, plus more."}, {"q": "True LUV monthly is $41.99. Annual is $279.99. About how much does annual save?", "o": ["About $224", "About $100", "About $50", "About $400"], "e": "$41.99 × 12 = $503.88. $503.88 − $279.99 = $223.89."}, {"q": "Lotta LUV monthly is $29.99. Annual is $199.99. About how much does annual save?", "o": ["About $160", "About $30", "About $90", "About $300"], "e": "$29.99 × 12 = $359.88. $359.88 − $199.99 = $159.89."}, {"q": "How much more per month is True LUV than First LUV?", "o": ["$19", "$10", "$25", "$12"], "e": "$41.99 − $22.99 = $19 a month."}, {"q": "A Lotta LUV member asks what All the LUV adds. Best answer?", "o": ["Ceramic Extreme, 2X Clear Coat, 2X Wheel Cleaner, Entrance Bath and Fusion Prime", "Just free vacuums", "Graphene", "Nothing new"], "e": "All the LUV adds the ceramic protection and doubles the clear coat and wheel cleaner."}, {"q": "Which of these is a BUYING SIGNAL?", "o": ["\"What's the difference between those two?\"", "\"I'm in a hurry.\"", "Looking at their phone", "\"Just the basic.\""], "e": "Questions about differences mean they're considering it. Answer and recommend."}, {"q": "\"Would you like All the LUV or True LUV today?\" This is called:", "o": ["A choice close", "A cold call", "A refund", "A greeting"], "e": "Giving two good options makes it easy to pick one instead of saying no."}, {"q": "You just asked for the sale. The customer is thinking. What do you do?", "o": ["Stay quiet and let them answer", "Keep adding reasons nonstop", "Lower the price", "Walk away"], "e": "Silence gives them room to decide. Talking over it can talk them out of it."}, {"q": "A customer just bought a new car and wants to protect the paint. What do you recommend?", "o": ["All the LUV or True LUV for ceramic or Graphene protection", "First LUV", "No membership", "A single basic wash"], "e": "Protection-focused drivers fit the top two plans."}, {"q": "A customer with an old work truck just wants it clean and cheap. Best approach?", "o": ["Respect it: First LUV. If they wash twice a month or more, the First LUV membership", "Push True LUV hard", "Tell them the truck isn't worth it", "Refuse to sell them anything"], "e": "Not everyone needs more. Match the need and how often they wash."}, {"q": "Why do memberships matter so much for the store?", "o": ["Members come back often and bring steady monthly sales", "They don't matter", "Members never visit", "Single washes are always better"], "e": "Members visit more, and their monthly payment keeps the store steady."}, {"q": "\"The place down the street is cheaper.\" Best response?", "o": ["Focus on what they get: unlimited washes, free vacuums and real protection", "Trash the competitor", "Match a price you can't offer", "Agree and send them there"], "e": "Never knock a competitor. Sell the value of what we include."}, {"q": "\"Ceramic at a car wash? That's not real.\" Best response?", "o": ["\"It's ceramic-based protection put on in the tunnel. Watch how the water beads next rain.\"", "\"You're right, it's fake.\"", "\"I don't know.\"", "Argue until they agree"], "e": "Stay calm, explain what it does, and let the results speak."}, {"q": "When is the best moment to mention an upgrade?", "o": ["Before they pay, while they're choosing their wash", "After the car leaves the tunnel", "Never", "While they're driving off"], "e": "Upgrade talk works at the decision point, not after."}, {"q": "A customer says \"I don't want to get stuck in something.\" What's a safe answer?", "o": ["\"You can manage or change your plan anytime in the LUV app or online.\"", "\"You can never cancel.\"", "Make up a cancellation policy", "Ignore the concern"], "e": "Members manage their plan in the app or the website's Manage Membership page. Don't promise terms you're not sure about."}, {"q": "Two customers, same car, same dirt. One buys First LUV, one buys True LUV. What made the difference most often?", "o": ["How the team member presented the options", "The weather", "The car color", "Luck only"], "e": "Starting at the top, selling benefits and asking clearly moves people up the ladder."}];
+const DEMO=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pickN=(a,n)=>{a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a.slice(0,n)};
+const app=$("#app");
+
+/* ---------- player ---------- */
+const WHO0=ld("kyw-who",null),who=WHO0||{name:"You",store:"Buford (GA0111)"};
+const wkey=who.name.toLowerCase().replace(/[^a-z]/g,"")+"|"+who.store;
+const passed=q=>(ld(q+"-p:"+wkey,{passed:{}}).passed)||{};
+const ST="arc:"+wkey;
+let S=ld(ST,{xp:0,best:{},ghost:{},played:0,wins:0});
+const saveS=()=>sv(ST,S);
+
+/* ---------- power-ups ---------- */
+const PU=[
+ {k:"presoak",n:"Presoak",q:"kyw",lv:"beginner",src:"Know Your Wash · Beginner"},
+ {k:"tire",n:"Tire Shine",q:"kyw",lv:"moderate",src:"Know Your Wash · Moderate"},
+ {k:"ceramic",n:"Ceramic Shield",q:"kyw",lv:"advanced",src:"Know Your Wash · Advanced"},
+ {k:"lotta",n:"Lotta LUV",q:"svl",lv:"beginner",src:"Sell the LUV · Beginner"},
+ {k:"allluv",n:"All the LUV",q:"svl",lv:"moderate",src:"Sell the LUV · Moderate"},
+ {k:"graphene",n:"Graphene",q:"svl",lv:"advanced",src:"Sell the LUV · Advanced"}];
+let D=ld("arc-demo",{mode:"mine",set:{}});
+const earned=k=>{const p=PU.find(x=>x.k===k);return !!passed(p.q)[p.lv]};
+const has=k=>!DEMO||D.mode==="mine"?earned(k):D.mode==="none"?false:D.mode==="all"?true:D.mode==="some"?["presoak","tire","lotta"].includes(k):!!D.set[k];
+const quizXP=()=>["kyw","svl"].reduce((a,q)=>a+Object.keys(passed(q)).length*100,0);
+const level=()=>{const x=quizXP()+S.xp+(DEMO?(D.bonus||0):0);return{lv:1+Math.floor(x/250),into:x%250,x}};
+
+/* ---------- prize track (edit prizes here) ---------- */
+const PRIZES=[
+ {lv:3,tier:"Bronze",col:"#c98a4b",prize:"LUV pin or sticker",need:[]},
+ {lv:5,tier:"Silver",col:"#7d8a9c",prize:"LUV hat",need:[["kyw","beginner"],["kyw","moderate"],["kyw","advanced"]]},
+ {lv:8,tier:"Gold",col:"#f5b700",prize:"Special LUV shirt",need:[["kyw","beginner"],["kyw","moderate"],["kyw","advanced"],["svl","beginner"],["svl","moderate"],["svl","advanced"]],gm:"30-second $10→$17 pitch for your GM"},
+ {lv:10,tier:"Platinum",col:"#2ec4e6",prize:"Name on the district board + a bonus prize",need:[["kyw","beginner"],["kyw","moderate"],["kyw","advanced"],["svl","beginner"],["svl","moderate"],["svl","advanced"]],gm:"30-second $10→$17 pitch for your GM"}];
+const QN={kyw:"Know Your Wash",svl:"Sell the LUV"},LVN={beginner:"Beginner",moderate:"Moderate",advanced:"Advanced"};
+const NTFY="https://ntfy.sh/luv-quiz-7b68ddbf2947";
+const needOk=([q,l])=>!!passed(q)[l]||(DEMO&&(D.bonus||0)>0);
+const prizeOk=p=>level().lv>=p.lv&&p.need.every(needOk);
+const code=p=>{let h=7;for(const ch of wkey+"|"+p.tier)h=(h*31+ch.charCodeAt(0))>>>0;return (p.tier[0]+h.toString(36).slice(-4)).toUpperCase()};
+const topTier=()=>PRIZES.filter(prizeOk).pop();
+function checkPrizes(){
+ S.prizes=S.prizes||{};let fresh=[];
+ for(const p of PRIZES){if(prizeOk(p)&&!S.prizes[p.tier]){S.prizes[p.tier]=Date.now();fresh.push(p);
+  try{fetch(NTFY,{method:"POST",headers:{Title:`Arcade prize: ${who.name} (${who.store}) earned ${p.tier}`,Tags:"trophy"},body:`${who.name} at ${who.store} reached Level ${p.lv} and earned the ${p.tier} prize (${p.prize}).\nClaim code: ${code(p)}${p.gm?"\nBefore handing it out: "+p.gm+".":""}${DEMO?((D.bonus||0)>0?"\n[Demo preview, not a real prize]":"\n[Demo arcade]"):""}`}).catch(()=>{})}catch(e){}}}
+ if(fresh.length)saveS();return fresh;
+}
+function prizeCard(){
+ const L=level(),nx=PRIZES.find(p=>!prizeOk(p));
+ return `<div class="card"><h2>Prize track</h2>
+  <div class="ptrack">${PRIZES.map(p=>{const ok=prizeOk(p);return `<div class="pt${ok?" got":""}" style="--pc:${p.col}"><b>${ok?"✓ ":""}${p.tier}</b><span>Level ${p.lv}</span><small>${esc(p.prize)}</small>${ok?`<em>Code ${code(p)}</em>`:""}</div>`}).join("")}</div>
+  ${nx?`<p style="margin:10px 0 4px"><strong>Next: ${nx.tier}</strong> · ${esc(nx.prize)}</p><ul class="need">
+   <li class="${L.lv>=nx.lv?"ok":""}">Reach Level ${nx.lv} ${L.lv>=nx.lv?"":`<span class="mut">(you're Level ${L.lv})</span>`}</li>
+   ${nx.need.map(n=>`<li class="${needOk(n)?"ok":""}">Pass ${QN[n[0]]} · ${LVN[n[1]]}</li>`).join("")}
+   ${nx.gm?`<li>${esc(nx.gm)} <span class="mut">(done in person)</span></li>`:""}</ul>`:`<p style="margin:10px 0 0"><strong>You've earned every prize.</strong> Legend status.</p>`}
+  <p class="note">Earned a prize? Show your claim code to your GM. Your district manager gets an alert too.</p></div>`;
+}
+function prizePop(list){if(!list.length)return"";return list.map(p=>`<div class="card prizepop" style="--pc:${p.col}"><div class="win">🏆 ${p.tier} prize earned!</div><p style="margin:4px 0">${esc(p.prize)}</p><p style="margin:0">Claim code: <strong>${code(p)}</strong>${p.gm?`<br><span class="mut">Before you get it: ${esc(p.gm)}.</span>`:""}</p></div>`).join("")}
+
+/* ---------- games ---------- */
+const G={
+ shine:{n:"Shine Showdown",d:"10 quick questions, always including two $10 vs $17 questions. Faster right answers shine brighter.",col:"#2ec4e6",
+  pu:{presoak:"One 50/50: removes two wrong answers",tire:"13 seconds per question instead of 10",ceramic:"Your first wrong answer costs nothing",lotta:"Streak bonus: +25 for every answer past 2 in a row",allluv:"One Double: 2× points on a question",graphene:"Speed bonus doubled"}},
+ rush:{n:"Rush Hour",d:"Listen to each driver and recommend what they need, plus single wash or membership. Every 4th driver asks why the $17 beats the $10.",col:"#ff3d7f",
+  pu:{presoak:"Drivers stay patient 10 seconds instead of 8",tire:"+1 second on the clock for every right match (up to +15)",ceramic:"Your first 2 misses keep your streak",lotta:"Streak multiplier climbs twice as fast (max ×2)",allluv:"3 hints that light up the right wash and plan",graphene:"Every 5th car is a Family Plan car worth double"}},
+ tunnel:{n:"Tunnel Rush",d:"Steer through the tunnel for 60 seconds. Catch suds, dodge mud and bugs.",col:"#f5b700",
+  pu:{presoak:"Mud and bugs slow you half as long",tire:"Faster steering",ceramic:"Blocks your first 3 hits",lotta:"1.5× points for suds",allluv:"Suds magnet pulls bubbles to you",graphene:"Turbo button: 5 seconds of 2× points, no hits, gold car"}},
+ brawl:{n:"Brush Brawl",d:"Head-to-head fight. Every right answer lands a hit, faster answers hit harder. Questions change every match. Play a ghost or Claude live.",col:"#ff3d7f",
+  pu:{presoak:"Two 50/50s: clears wrong answers",tire:"20 seconds per question instead of 14",ceramic:"Blocks the first 2 hits you take",lotta:"1.5× points",allluv:"Combo: every 3rd right in a row hits double",graphene:"Special move: after 3 right, your next hit does 3× damage"}},
+ lane:{n:"Lane Runner",d:"Race down the lanes and drive through the arch with the right product or wash. 60 seconds.",col:"#f5b700",
+  pu:{presoak:"Mud slows you less",tire:"Arches show up earlier: more time to read",ceramic:"Blocks your first 3 wrong arches or mud",lotta:"1.5× points",allluv:"Suds magnet",graphene:"Turbo button: 5 seconds of 2× points, no hits"}},
+ panic:{n:"Pay Station Panic",d:"Cars keep coming. Read what they say and tap the right call before they drive off.",col:"#2ec4e6",
+  pu:{presoak:"Customers wait longer",tire:"Each right answer adds patience (up to +3s)",ceramic:"First 2 misses keep your streak",lotta:"Streak multiplier climbs twice as fast",allluv:"3 hints",graphene:"Every 5th car is a rush bonus worth double"}},
+ bay:{n:"Bay Defense",d:"Dirt marches toward the customer. Place the product that beats each kind before it gets through.",col:"#12a07a",
+  pu:{presoak:"Dirt moves 20% slower",tire:"Products fire faster",ceramic:"Blocks the first 3 leaks",lotta:"1.5× points",allluv:"Wrong products still do half damage",graphene:"Turbo button: 5 seconds where every product beats every dirt"}},
+ match:{n:"Member Match",d:"Flip cards to match each customer to what they need. New boards, new wording every time.",col:"#ff7aa6",
+  pu:{presoak:"Peek at the whole board for 1.5s",tire:"Wrong pairs flip back faster",ceramic:"First 3 misses are free",lotta:"1.5× points",allluv:"2 hints that light up a pair",graphene:"Turbo button: 5 seconds of 2× points"}},
+ foam:{n:"Foam Fight",d:"Drive the wash bay and foam down mud-covered cars before they mud you. 60 seconds.",col:"#2ec4e6",
+  pu:{presoak:"Mud slows you half as much",tire:"Faster driving",ceramic:"Blocks your first 3 mud hits",lotta:"1.5× points for every clean car",allluv:"Double-barrel foam cannon",graphene:"Turbo button: 5 seconds of rapid fire, 2× points, no hits, gold car"}}
+};
+const PLAY={shine:()=>playShine(),rush:()=>playRush(),tunnel:()=>playTunnel(),foam:()=>playFoam(),brawl:()=>playBrawl(),lane:()=>playLane(),panic:()=>playPanic(),bay:()=>playBay(),match:()=>playMatch()};
+const icon=g=>({shine:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0a2f7a"/><circle cx="44" cy="46" r="22" fill="#2ec4e6"/><path d="M44 14v10M44 68v10M12 46h10M66 46h10M22 24l7 7M59 61l7 7M66 24l-7 7M29 61l-7 7" stroke="#fff" stroke-width="5" stroke-linecap="round"/><text x="44" y="54" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="22" fill="#0a2f7a">?</text></svg>`,
+ rush:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0a2f7a"/><rect x="10" y="44" width="50" height="18" rx="6" fill="#ff3d7f"/><path d="M18 44l8-12h20l8 12z" fill="#ff7aa6"/><circle cx="22" cy="64" r="6" fill="#111"/><circle cx="48" cy="64" r="6" fill="#111"/><rect x="64" y="20" width="16" height="48" rx="3" fill="#f5b700"/><rect x="67" y="25" width="10" height="8" fill="#0a2f7a"/><rect x="67" y="38" width="10" height="8" fill="#0a2f7a"/><rect x="67" y="51" width="10" height="8" fill="#0a2f7a"/></svg>`,
+ tunnel:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#081b46"/><path d="M8 88V36a36 36 0 0172 0v52" fill="none" stroke="#2ec4e6" stroke-width="6"/><path d="M20 88V40a24 24 0 0148 0v48" fill="none" stroke="#ff3d7f" stroke-width="4" opacity=".7"/><rect x="34" y="52" width="20" height="30" rx="7" fill="#f5b700"/><rect x="37" y="57" width="14" height="8" rx="2" fill="#0a2f7a"/><circle cx="26" cy="26" r="5" fill="#fff" opacity=".85"/><circle cx="62" cy="34" r="4" fill="#fff" opacity=".85"/><circle cx="56" cy="18" r="3" fill="#fff" opacity=".85"/></svg>`,
+ brawl:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0a2f7a"/><g fill="#ff3d7f"><rect x="8" y="22" width="6" height="30" rx="3"/><rect x="15" y="20" width="6" height="30" rx="3"/><rect x="22" y="22" width="6" height="30" rx="3"/></g><g fill="#2ec4e6"><rect x="60" y="22" width="6" height="30" rx="3"/><rect x="67" y="20" width="6" height="30" rx="3"/><rect x="74" y="22" width="6" height="30" rx="3"/></g><rect x="16" y="50" width="4" height="26" fill="#9aa5b5"/><rect x="68" y="50" width="4" height="26" fill="#9aa5b5"/><path d="M44 26l5 10 11 1-8 7 3 11-11-6-11 6 3-11-8-7 11-1z" fill="#f5b700"/></svg>`,
+ lane:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#2a3140"/><path d="M29 0v88M59 0v88" stroke="#fff" stroke-width="3" stroke-dasharray="10 10" opacity=".5"/><rect x="0" y="18" width="88" height="18" fill="#0a2f7a"/><rect x="0" y="16" width="88" height="3" fill="#2ec4e6"/><rect x="34" y="20" width="20" height="14" fill="#12a07a"/><rect x="36" y="56" width="16" height="26" rx="6" fill="#ff3d7f"/></svg>`,
+ panic:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0a2f7a"/><rect x="10" y="14" width="54" height="22" rx="8" fill="#fff"/><path d="M22 36l4 8 6-8z" fill="#fff"/><text x="37" y="30" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="15" fill="#0a2f7a">$17?</text><rect x="12" y="54" width="30" height="12" rx="4" fill="#ff3d7f"/><rect x="46" y="54" width="30" height="12" rx="4" fill="#2ec4e6"/><rect x="12" y="70" width="30" height="12" rx="4" fill="#f5b700"/><rect x="46" y="70" width="30" height="12" rx="4" fill="#12a07a"/></svg>`,
+ bay:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0b1f55"/><path d="M10 0v22h68v22H10v22h68v22" fill="none" stroke="#22396f" stroke-width="10"/><circle cx="30" cy="33" r="8" fill="#12a07a"/><circle cx="60" cy="56" r="8" fill="#ff3d7f"/><circle cx="78" cy="30" r="5" fill="#7a4a1f" stroke="#fff"/><circle cx="20" cy="54" r="5" fill="#8b95a5" stroke="#fff"/></svg>`,
+ match:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0a2f7a"/><rect x="10" y="14" width="30" height="40" rx="5" fill="#ff3d7f" transform="rotate(-8 25 34)"/><rect x="46" y="20" width="30" height="40" rx="5" fill="#2ec4e6" transform="rotate(8 61 40)"/><path d="M38 70c-6-5-12-9-12-14a5 5 0 0110-1 5 5 0 0110 1c0 5-6 9-8 14z" fill="#fff"/></svg>`,
+ foam:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fill="#0b1f55"/><rect x="14" y="44" width="20" height="32" rx="7" fill="#ff3d7f"/><rect x="17" y="49" width="14" height="7" rx="2" fill="#cfe8ff"/><circle cx="44" cy="40" r="6" fill="#fff"/><circle cx="54" cy="32" r="5" fill="#fff"/><circle cx="62" cy="25" r="4" fill="#fff"/><rect x="56" y="8" width="20" height="30" rx="7" fill="#e8eef7"/><circle cx="62" cy="16" r="5" fill="#7a4a1f"/><circle cx="70" cy="28" r="6" fill="#7a4a1f"/></svg>`})[g];
+
+/* ---------- sample opponents (demo only) ---------- */
+const SAMPLE=[["Jordan M.","Douglasville (GA0106)",.8],["Alexis R.","Cartersville (GA0107)",.55],["Marcus T.","Druid Hills (GA0110)",.9],["Priya K.","Summerville (GA0108)",.4],["Devon W.","Lafayette (GA0109)",.65],["Sam L.","Buford (GA0111)",.6],["Taylor B.","Pooler",.75],["Chris D.","Abercorn",.5],["Morgan F.","Scranton",.35],["Riley P.","Norristown",.7],["Jamie S.","Windsor Forest",.45],["Avery C.","Richmond Hill 1",.85]];
+const sampleScore=(g,sk)=>Math.round(g==="shine"?400+sk*1100:g==="rush"?1200+sk*3800:g==="foam"?600+sk*1600:g==="brawl"?500+sk*1500:g==="lane"?300+sk*1000:g==="panic"?900+sk*2600:g==="bay"?400+sk*900:g==="match"?300+sk*900:150+sk*650);
+function sampleGhost(g,fix){
+ const [name,store,sk1]=SAMPLE[Math.floor(Math.random()*SAMPLE.length)],sk0=fix??sk1,sk=Math.min(1,Math.max(.15,sk0+rnd(-.12,.12)));
+ if(g==="shine")return{name,store,sample:1,ans:Array.from({length:10},()=>{const ok=Math.random()<.45+sk*.5,t=rnd(2,9-sk*5);return{ok,t}})};
+ const fin=Math.round(sampleScore(g,sk)*rnd(.85,1.1)),tl=[0];for(let s=1;s<=60;s++)tl.push(Math.round(fin*Math.pow(s/60,1.08)*rnd(.97,1.03)));tl[60]=fin;
+ const gh={name,store,sample:1,tl};
+ if(g==="tunnel"){let x=.5,v=0;gh.xs=Array.from({length:601},()=>{v+=rnd(-.08,.08);v*=.9;x=Math.min(.9,Math.max(.1,x+v*.25));return +x.toFixed(3)})}
+ return gh;
+}
+
+/* ---------- live board (ntfy, last 12h) ---------- */
+const LBU="https://ntfy.sh/luv-arcade-f4d5a2c692f8";
+let LIVE=[],liveAt=0;
+const packXs=xs=>xs?xs.filter((_,i)=>i%5===0).map(x=>Math.round(x*100)/100):undefined;
+const unpackXs=xs=>xs?Array.from({length:601},(_,i)=>xs[Math.min(xs.length-1,Math.floor(i/5))]):undefined;
+function postScore(g,sc,rec){if(DEMO)return;const tt=topTier();
+ const b={v:1,k:wkey,n:who.name,s:who.store,g,sc,lv:level().lv,tr:tt?tt.tier:"",tl:rec&&rec.tl,ans:rec&&rec.ans,xs:rec&&packXs(rec.xs)};
+ try{fetch(LBU,{method:"POST",body:JSON.stringify(b)}).catch(()=>{})}catch(e){}}
+async function loadLive(){if(DEMO||Date.now()-liveAt<20000)return;
+ try{const t=await fetch(LBU+"/json?poll=1&since=12h").then(r=>r.text());const best={};
+  t.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event!=="message")return;const d=JSON.parse(m.message);if(!d.k||!d.g||typeof d.sc!=="number")return;const key=d.k+"#"+d.g;if(!best[key]||d.sc>best[key].sc)best[key]=d}catch(e){}});
+  LIVE=Object.values(best);liveAt=Date.now()}catch(e){}}
+function keepAlive(){if(DEMO||!S.best)return;if(Date.now()-(S.lastPost||0)<5*3600e3)return;S.lastPost=Date.now();saveS();
+ Object.keys(S.best).forEach((g,i)=>setTimeout(()=>postScore(g,S.best[g],S.ghost[g]),i*400))}
+
+/* ---------- hub ---------- */
+let lbGame="shine",lbMode="players";
+function hub(){
+ stopAll();
+ const L=level(),act=PU.filter(p=>has(p.k)).length;
+ const fresh=checkPrizes(),tt=topTier();
+ app.innerHTML=`${prizePop(fresh)}
+ <div class="card me"><div class="badge">${L.lv}<small>LEVEL</small></div><div style="flex:1">
+  <h2 style="margin:0">${esc(who.name)}${tt?` <span class="tb" style="--pc:${tt.col}">${tt.tier}</span>`:""}</h2><div class="mut">${esc(who.store)}</div>
+  <div class="xp"><div style="width:${L.into/250*100}%"></div></div><div class="mut">${L.into}/250 XP to level ${L.lv+1} · Passing a quiz level = 100 XP</div></div></div>
+ ${prizeCard()}
+ <div class="card"><h2>Power-ups <span class="mut" style="font:600 15px Barlow">${act} of 6 active</span></h2>
+  <div class="pus">${PU.map(p=>`<div class="pu ${has(p.k)?"on":"off"}"><b>${has(p.k)?"":"🔒 "}${p.n}</b>${has(p.k)?"Active":"Pass "+p.src}</div>`).join("")}</div></div>
+ <h2>Games</h2>
+ <div class="games">${Object.entries(G).map(([k,g])=>`<button class="gm" data-g="${k}">${icon(k)}<span><b>${g.n}</b><span class="mut">${g.d}</span><br>${S.best[k]!=null?`<span class="mut">Your best: <strong>${S.best[k]}</strong></span><br>`:""}<span class="play">Play</span></span></button>`).join("")}</div>
+ <div class="card" style="margin-top:14px"><h2>Leaderboard</h2>
+  <div class="tabs">${Object.entries(G).map(([k,g])=>`<button class="tab${lbGame===k?" on":""}" data-lb="${k}">${g.n}</button>`).join("")}</div>
+  <div class="tabs"><button class="tab${lbMode==="players"?" on":""}" data-lm="players">Players</button><button class="tab${lbMode==="stores"?" on":""}" data-lm="stores">Stores</button></div>
+  <div id="lb"></div><p class="note">${DEMO?"Sample names and scores for the demo. Real company-wide scores appear once the leaderboard is connected.":"Live board: best scores from everyone playing. Stores show their top score."}</p></div>
+ ${DEMO?`<div class="card demo"><h2>Demo settings</h2><p class="mut" style="margin:0">Try the games with different power-ups. Only in the demo.</p>
+  <div class="seg">${[["mine","My quiz progress"],["none","None"],["some","Some"],["all","All"],["custom","Pick"]].map(([m,t])=>`<button class="tab${D.mode===m?" on":""}" data-dm="${m}">${t}</button>`).join("")}</div>
+  ${D.mode==="custom"?`<div class="chips">${PU.map(p=>`<label class="chk"><input type="checkbox" data-pk="${p.k}"${D.set[p.k]?" checked":""}> ${p.n}</label>`).join("")}</div>`:""}
+  <p class="note">"Some" = Presoak, Tire Shine and Lotta LUV.</p>
+  <p class="mut" style="margin:8px 0 4px">Preview the prize track (pretends quizzes are passed): bonus XP ${D.bonus||0}</p><div class="seg"><button class="tab" data-bx="500">+500 XP</button><button class="tab" data-bx="0">Clear bonus</button></div><button class="btn ghost" id="reset">Reset my demo scores</button></div>`:""}`;
+ board();
+ if(!DEMO){keepAlive();loadLive().then(()=>{if($("#lb"))board()})}
+}
+function board(){
+ let rows;
+ if(DEMO){rows=SAMPLE.map(([n,s,sk])=>({n,s,v:sampleScore(lbGame,sk),t:sk>=.85?PRIZES[2]:sk>=.65?PRIZES[1]:sk>=.5?PRIZES[0]:null}));
+  if(S.best[lbGame]!=null)rows.push({n:who.name,s:who.store,v:S.best[lbGame],you:1,t:topTier()})}
+ else{rows=LIVE.filter(d=>d.g===lbGame&&d.k!==wkey).map(d=>({n:d.n,s:d.s,v:d.sc,t:PRIZES.find(p=>p.tier===d.tr)||null}));
+  if(S.best[lbGame]!=null)rows.push({n:who.name,s:who.store,v:S.best[lbGame],you:1,t:topTier()})}
+ if(lbMode==="stores"){const m={};rows.forEach(r=>{if(!m[r.s])m[r.s]={v:0,c:0};m[r.s].v=Math.max(m[r.s].v,r.v);m[r.s].c++});rows=Object.entries(m).map(([s,o])=>({n:s+` · ${o.c} player${o.c>1?"s":""}`,v:o.v,you:s===who.store}))}
+ if(!rows.length){$("#lb").innerHTML='<p class="mut" style="margin:0">No scores yet. Play a game to get on the board!</p>';return}
+ rows.sort((a,b)=>b.v-a.v);
+ $("#lb").innerHTML=`<table>${rows.slice(0,10).map((r,i)=>`<tr${r.you?' class="you"':""}><td class="r">${i+1}</td><td>${esc(r.n)}${r.t&&lbMode==="players"?` <span class="tb" style="--pc:${r.t.col}">${r.t.tier}</span>`:""}${r.s&&lbMode==="players"?`<br><span class="mut">${esc(r.s)}</span>`:""}</td><td class="n">${r.v.toLocaleString()}</td></tr>`).join("")}</table>`;
+}
+
+/* ---------- match screen ---------- */
+let ghost=null;
+function pre(g,own){
+ stopAll();if(!DEMO)loadLive();
+ const pool=DEMO?[]:LIVE.filter(d=>d.g===g&&d.k!==wkey&&(d.tl||d.ans));const lg=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+ ghost=own&&S.ghost[g]?{...S.ghost[g],name:"Your best run",store:who.store}:lg?{name:lg.n,store:lg.s,tl:lg.tl,ans:lg.ans,xs:unpackXs(lg.xs)}:sampleGhost(g,DEMO?undefined:.35);
+ if(!DEMO&&ghost.sample){ghost.name="Practice ghost";ghost.store="LUV Arcade"}
+ const gh=G[g],act=PU.filter(p=>has(p.k));
+ const gs=ghost.tl?ghost.tl[60]:ghost.ans.reduce((a,x)=>a+(x.ok?100+Math.round((10-x.t)*10):-25),0);
+ app.innerHTML=`<div class="card"><h2>${gh.n}</h2><p class="mut" style="margin:0">${gh.d}</p>
+  <div class="match"><div class="av">${esc(ghost.name[0])}</div><div><strong>vs ${esc(ghost.name)}</strong> · ghost<br><span class="mut">${esc(ghost.store)} · scored ${gs}</span></div></div>
+  ${ghost.sample?(DEMO?'<p class="note">Sample ghost for the demo. Live, this is a real coworker\'s recorded run.</p>':'<p class="note">No coworker ghosts for this game yet. This is a practice ghost. Once teammates play, you\'ll race their real runs.</p>'):""}
+  <div class="row"><button class="btn pink" id="go">Start</button>${g==="foam"||g==="brawl"?'<button class="btn" id="bot" style="background:#2ec4e6;color:#0b1f55">Play vs Claude (live)</button>':""}<button class="btn ghost" id="other">Different opponent</button>${S.ghost[g]&&!own?'<button class="btn ghost" id="mine">Race my best</button>':""}</div></div>
+  <div class="card"><h2>Your power-ups here</h2>${act.length?`<ul style="margin:0;padding-left:18px">${act.map(p=>`<li><strong>${p.n}:</strong> ${gh.pu[p.k]}</li>`).join("")}</ul>`:'<p class="mut" style="margin:0">None yet. Pass quiz levels to unlock them.</p>'}</div>
+  <button class="btn ghost" id="back">Back to arcade</button>`;
+ $("#go").onclick=()=>PLAY[g]();
+ $("#other").onclick=()=>pre(g);if($("#bot"))$("#bot").onclick=()=>{ghost={name:"Claude",store:"Live rival",bot:1};PLAY[g]()};$("#back").onclick=hub;if($("#mine"))$("#mine").onclick=()=>pre(g,1);
+ cur=g;
+}
+let cur=null;
+
+/* ---------- results ---------- */
+function finish(g,score,gscore,rec){
+ stopAll();
+ const won=score>gscore,tie=score===gscore,nb=S.best[g]==null||score>S.best[g];
+ const xp=10+(won?25:0)+Math.floor(Math.max(0,score)/100);
+ S.xp+=xp;S.played++;if(won)S.wins++;
+ if(nb){S.best[g]=score;S.ghost[g]=rec}
+ saveS();if(nb)postScore(g,score,rec);
+ app.innerHTML=`<div class="card" style="text-align:center"><div class="mut">${G[g].n}</div><div class="win">${tie?"Tie!":won?"You win!":ghost.bot?"Claude wins":"Ghost wins"}</div>
+  <div class="big">${score}</div><div class="mut">vs ${esc(ghost.name)}: ${gscore}</div>
+  ${(()=>{const f=checkPrizes();return f.length?prizePop(f).replace(/class="card prizepop"/g,'class="prizepop"'):""})()}
+  <p><strong>+${xp} XP</strong>${nb?" · New best! Saved as your ghost.":""}</p>
+  <div class="row" style="justify-content:center"><button class="btn pink" id="again">Rematch</button><button class="btn ghost" id="next">New opponent</button><button class="btn ghost" id="arc">Arcade</button></div>
+  ${DEMO?'<p class="note">Live version: your ghost goes on the company leaderboard and coworkers can race it.</p>':nb?'<p class="note">Your run is on the live board. Teammates can race your ghost.</p>':""}</div>`;
+ const keep=ghost;
+ $("#again").onclick=()=>{ghost=keep;PLAY[g]()};
+ $("#next").onclick=()=>pre(g);$("#arc").onclick=hub;
+}
+
+/* ---------- timers ---------- */
+let timers=[],raf=0,keyH=null;
+const every=(f,ms)=>timers.push(setInterval(f,ms));
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function stopAll(){timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];cancelAnimationFrame(raf);if(keyH){removeEventListener("keydown",keyH);removeEventListener("keyup",keyH);keyH=null}}
+
+/* ---------- Shine Showdown ---------- */
+function playShine(){
+ stopAll();
+ const T=has("tire")?13:10,seen=ld("arc-seen",[]),fresh=BANK.map((_,n)=>n).filter(n=>!seen.includes(n)),pool=fresh.length>=8?fresh:BANK.map((_,n)=>n),ids=pickN(pool,5),lq=[qSeven(),qSeven(),genQ("product"),genQ("sell"),genQ()],qs=pickN(ids.map(n=>BANK[n]).concat(lq),10);sv("arc-seen",seen.concat(ids).slice(-60));
+ let i=0,score=0,gscore=0,streak=0,shield=has("ceramic")?1:0,fifty=has("presoak")?1:0,dbl=has("allluv")?1:0,dblOn=false,rec=[];
+ const show=()=>{
+  const q=qs[i],gA=ghost.ans[i%ghost.ans.length];let el=0,done=false,gDone=false;
+  const opts=pickN(q.o.map((t,n)=>({t,ok:n===0})),4);
+  app.innerHTML=`<div class="hud"><span>Q ${i+1}/10</span><span id="sc">${score}</span></div>
+   <div class="vs"><div>You<b id="ys">${score}</b></div><div class="gh">${esc(ghost.name)}<b id="gs">${gscore}</b><span id="gm" class="mut"></span></div></div>
+   <div class="bar"><div id="tb" style="width:100%"></div></div>
+   <p class="qq">${esc(q.q)}</p><div class="opts">${opts.map((o,n)=>`<button class="opt" data-n="${n}">${esc(o.t)}</button>`).join("")}</div>
+   ${fifty||dbl?`<div class="pubtns">${fifty?'<button id="f50">Presoak 50/50</button>':""}${dbl?'<button id="dbl">All the LUV: Double</button>':""}</div>`:""}
+   <div class="fb" id="fb"></div>`;
+  const bs=[...document.querySelectorAll(".opt")];
+  const end=(n)=>{
+   if(done)return;done=true;
+   const ok=n!=null&&opts[n].ok,tl=Math.max(0,T-el);let pts=0;
+   if(ok){streak++;pts=100+Math.round(tl*10*(has("graphene")?2:1));if(has("lotta")&&streak>2)pts+=25*(streak-2);if(dblOn)pts*=2}
+   else{streak=0;if(shield){shield--;pts=0}else pts=-25}
+   score+=pts;rec.push({ok,t:+el.toFixed(1)});
+   bs.forEach((b,m)=>{b.disabled=true;if(opts[m].ok)b.classList.add("right");else if(m===n)b.classList.add("wrong")});
+   $("#fb").innerHTML=`<strong>${ok?`+${pts}`:pts<0?"−25":n==null?"Time's up":"Shield saved you"}</strong> ${esc(q.e)}`;
+   $("#ys").textContent=score;$("#sc").textContent=score;
+   later(()=>{if(!gDone){gDone=true;gscore+=gA.ok?100+Math.round((10-gA.t)*10):-25}i++;i<10?show():finish("shine",score,gscore,{ans:rec})},1800);
+  };
+  bs.forEach((b,n)=>b.onclick=()=>end(n));
+  if($("#f50"))$("#f50").onclick=e=>{fifty=0;e.target.disabled=true;let k=0;opts.forEach((o,n)=>{if(!o.ok&&k<2){bs[n].classList.add("gone");k++}})};
+  if($("#dbl"))$("#dbl").onclick=e=>{dbl=0;dblOn=true;e.target.disabled=true;e.target.textContent="Double ON"};
+  dblOn=false;
+  every(()=>{if(done)return;el+=.1;$("#tb").style.width=Math.max(0,(T-el)/T*100)+"%";
+   if(!gDone&&el>=gA.t){gDone=true;gscore+=gA.ok?100+Math.round((10-gA.t)*10):-25;$("#gs").textContent=gscore;$("#gm").textContent=gA.ok?"✓ answered":"✗ missed"}
+   if(el>=T)end(null)},100);
+ };
+ show();
+}
+
+/* ---------- Rush Hour ---------- */
+const PK=[["First LUV","$22.99"],["Lotta LUV","$29.99"],["All the LUV","$36.99"],["True LUV","$41.99"]];
+const NEED=[
+ ["Just get the dirt off.","Nothing fancy, just clean.","The basic is fine.","What's your cheapest option?","Just need it clean, that's it."],
+ ["My tires look so faded.","Can you make it shine?","Something a step up from basic.","I want it looking sharp, tires too.","It's been looking kind of dull lately.","Got a job interview tomorrow.","Family photos this weekend.","Selling it Saturday, want it to look good.","Date night. Want it looking good."],
+ ["My wheels are always brown from brake dust.","It's supposed to rain all week.","I want something that protects the paint.","Road trip next week. I want the paint protected.","Is there anything better than wax?"],
+ ["Just drove it off the lot!","Give me your very best.","What's this Graphene I keep hearing about?","I want the most protection you've got."]];
+const WHY=[["Just wants clean","Basic clean","Basic clean","Asked for the cheapest","Basic clean"],["Faded tires: Tire Shine","Wants shine: carnauba wax","Step up from basic","Shine plus tires","Looks dull: carnauba wax + Triple Foam","First impression: shine + tires","Photos: shine + tires","Selling it: looks matter","Date night: shine + tires"],["Brake dust: 2X Wheel Cleaner","Rain coming: ceramic beads it off","Paint protection: Ceramic Extreme","Protection before a trip: ceramic","Beyond wax: Ceramic Extreme"],["New car: Graphene","Wants the best","Graphene is only in True LUV","Most protection: Graphene"]];
+const LOTTA_ADD="Tire Shine, Carnauba Bath, Wheel Cleaner and Triple Foam Conditioner";
+const PITCH=[
+ ["What do I get for $7 more?","Shiny tires, a carnauba wax shine that helps rain bead off, and clean wheels.",["A longer pass through the tunnel and extra drying time so it comes out spotless.","Ceramic protection and double wheel cleaner, our best paint protection."]],
+ ["Is the $17 really worth it over the $10?","Yes: for $7 more you get Tire Shine, carnauba wax and Wheel Cleaner. Shiny tires are what people notice.",["Yes, it's the one most people pick, so it has to be the best value.","Yes, it includes Graphene, which protects the paint for months."]],
+ ["Why shouldn't I just get the $10?","The $10 gets it clean. The $17 makes it shine: carnauba wax, tire shine and wheels done.",["The $10 skips the soap, so it really only rinses the car off.","The $10 can leave scratches, so the $17 is safer for your paint."]],
+ ["Does the $10 do my tires?","No. Tire Shine starts at the $17 Lotta LUV. That's what makes them dark and glossy.",["Yes, every wash includes Tire Shine, so the $10 covers your tires.","No, tire shine is only in our top wash, the $27 True LUV."]],
+ ["What's the difference between the $22.99 and $29.99 memberships?","$7 a month adds Tire Shine, carnauba wax, Wheel Cleaner and Triple Foam to every wash.",["$7 a month adds Ceramic Extreme and 2X Clear Coat to every wash.","Same wash. The $29.99 just lets you add a Family Plan car."]],
+ ["I just paid $17, but I'm here every week. Anything better?","Join Lotta LUV for $29.99 a month. Join within 72 hours and we'll refund your single wash.",["Next time, ask for a membership before you pay.","You'd have to cancel today's wash first, then come back."]],
+ ["I'm already paid for today. Why would I join now?","Join within 72 hours and we'll refund your single wash, so today's wash is covered.",["Memberships only start next month, so wait until then.","You'll pay for today and the membership, but it's worth it."]],
+ ["(Team question) A customer agrees to join after paying for a single wash. What's the right order?","Create their account and run the membership payment first, then refund the single wash by searching transaction history with the last 4 of their card.",["Refund the single wash first, then sign them up so they're not charged twice.","Sign them up, and tell them the refund will show up automatically."]],
+ ["What's Triple Foam Conditioner?","The colorful foam in Lotta LUV and up. It conditions the paint and helps the wax shine.",["The colorful foam in every wash. It's mostly for show and doesn't do much.","A ceramic coating that's only in True LUV, our top package."]]];
+const SINGLE=[10,17,22,27],MEM=[22.99,29.99,36.99,41.99],OFTN=[[1,1,1,1,1,1],[4,8,4,8,8,8,2,2,2]];
+const OFTEN=[
+ ["I only wash it about once a month.","First wash since summer, honestly.","Just passing through town.","Once every few weeks, maybe.","It's a rental, returning it tomorrow.","I only wash it before special occasions."],
+ ["I'm here pretty much every week.","It gets dirty every day on my commute.","I wash it every Saturday.","With this pollen I'd come every few days.","I drive for Uber, it has to stay spotless.","Two kids and a dog. It's always dirty.","Maybe twice a month.","Every other week, usually.","I come in a couple times a month."]];
+const carSVG=c=>`<svg viewBox="0 0 260 110"><ellipse cx="130" cy="100" rx="110" ry="7" fill="#000" opacity=".3"/><path d="M20 78 Q22 52 60 48 L88 24 Q96 18 110 18 H170 Q184 18 194 28 L214 48 Q244 52 244 78 Z" fill="${c}"/><path d="M96 28 H128 V48 H76 Z M136 28 H168 Q176 28 182 34 L196 48 H136 Z" fill="#cfe8ff" opacity=".9"/><circle cx="70" cy="82" r="17" fill="#111"/><circle cx="70" cy="82" r="7" fill="#999"/><circle cx="192" cy="82" r="17" fill="#111"/><circle cx="192" cy="82" r="7" fill="#999"/></svg>`;
+function playRush(){
+ stopAll();
+ let deck=[],last=null,bonus=0,left=60,score=0,streak=0,mult=1,forgive=has("ceramic")?2:0,hints=has("allluv")?3:0,n=0,car=null,pat=0,busy=false,tl=[0],el=0,selP=null,selT=null;
+ const P=has("presoak")?10:8;
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span>Streak <span id="mu">×1.0</span></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  <div class="lane" id="lane"></div>
+  <p class="mut" style="margin:10px 0 0">1. Which wash fits?</p>
+  <div class="pkgs" style="margin-top:6px">${PK.map((p,i)=>`<button class="pkg" data-p="${i}">${p[0]}<small>Single $${SINGLE[i]} · Member ${p[1]}/mo</small></button>`).join("")}</div>
+  <p class="mut" style="margin:10px 0 0">2. Single wash or membership?</p>
+  <div class="pkgs" style="margin-top:6px"><button class="pkg typ" data-t="0">Single wash<small>Washes once a month or less</small></button><button class="pkg typ" data-t="1">Membership<small>Washes 2+ times a month</small></button></div>
+  ${hints?`<div class="pubtns"><button id="hint">Hint (${hints} left)</button></div>`:""}
+  <div class="fb" id="fb">Listen to what they need and how often they wash.</div>`;
+ const pk=[...document.querySelectorAll(".pkg:not(.typ)")],ty=[...document.querySelectorAll(".typ")];
+ const mark=()=>{pk.forEach((b,i)=>b.classList.toggle("sel",i===selP));ty.forEach((b,i)=>b.classList.toggle("sel",i===selT))};
+ const next=()=>{
+  n++;
+  if(n%4===0){pitch();return}
+  if(!deck.length){deck=[];NEED.forEach((a,tier)=>a.forEach((_,k)=>deck.push([tier,k])));deck=pickN(deck,deck.length);if(last&&deck[0][0]===last[0]&&deck[0][1]===last[1])deck.push(deck.shift())}
+  const [tier,k]=deck.shift();last=[tier,k];
+  const often=Math.random()<.6?1:0;const oi=Math.floor(Math.random()*OFTEN[often].length),fam=has("graphene")&&n%5===0;
+  const lines=Math.random()<.5?[NEED[tier][k],OFTEN[often][oi]]:[OFTEN[often][oi],NEED[tier][k]];
+  car={tier,budget:tier===0&&k===3,often,cnt:OFTN[often][oi],why:WHY[tier][k],fam,col:["#ff3d7f","#2ec4e6","#f5b700","#e8eef7","#5b6cff","#12a07a","#c0392b"][Math.floor(Math.random()*7)]};
+  pat=P;busy=false;selP=null;selT=null;mark();
+  [...pk,...ty].forEach(b=>b.classList.remove("right","wrong","hint"));
+  $("#lane").innerHTML=`<div class="say">“${esc(lines.join(" "))}”</div>${carSVG(car.col)}${fam?'<div class="clues"><span style="background:var(--gold);color:#0d1b2a">Family Plan car · 2×</span></div>':""}<div class="pat"><div id="pt" style="width:100%"></div></div>`;
+ };
+ let pdeck=[];
+ const pitch=()=>{
+  if(!pdeck.length)pdeck=pickN(PITCH,PITCH.length);const q=pdeck.shift();
+  const ops=pickN([{t:q[1],ok:1},...q[2].map(t=>({t,ok:0}))],3);
+  car={pitch:1};pat=P;busy=false;selP=null;selT=null;mark();
+  [...pk,...ty].forEach(b=>{b.classList.remove("right","wrong","hint");b.disabled=true});
+  $("#lane").innerHTML=`<div class="clues" style="margin:0 0 8px"><span style="background:var(--gold);color:#0d1b2a">Customer question · Pick the best answer</span></div><div class="say">“${esc(q[0])}”</div><div class="opts" id="po">${ops.map((o,i)=>`<button class="opt" data-i="${i}" style="color:var(--ink)">${esc(o.t)}</button>`).join("")}</div><div class="pat"><div id="pt" style="width:100%"></div></div>`;
+  $("#fb").innerHTML="Pick the best answer.";
+  const bs=[...document.querySelectorAll("#po .opt")];
+  const ans=i=>{if(busy)return;busy=true;const ok=i!=null&&ops[i].ok;bs.forEach((b,m)=>{b.disabled=true;if(ops[m].ok)b.classList.add("right");else if(m===i)b.classList.add("wrong")});
+   let pts=0;if(ok){streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));pts=Math.round((150+40*pat/P)*mult);score+=pts}else if(forgive){forgive--}else{streak=0;mult=1}
+   $("#fb").innerHTML=ok?`<strong style="color:var(--ok)">Great answer! +${pts}</strong> ${esc(q[1])}`:`<strong>${i==null?"Driver left.":"Not the best answer."}</strong> Best: “${esc(q[1])}”`;
+   $("#ys").textContent=score;$("#mu").textContent="×"+mult.toFixed(1);
+   later(()=>{[...pk,...ty].forEach(b=>b.disabled=false);next()},ok?1600:2800)};
+  bs.forEach((b,i)=>b.onclick=()=>ans(i));car.ans=ans;
+ };
+ const judge=timeout=>{
+  if(car.pitch)return car.ans(null);
+  busy=true;
+  const pOK=selP===car.tier,pOver=selP!=null&&selP>car.tier&&!car.budget,tOK=selT===car.often;
+  pk[car.tier].classList.add("right");ty[car.often].classList.add("right");
+  if(selP!=null&&!pOK)pk[selP].classList.add(pOver?"hint":"wrong");if(selT!=null&&!tOK)ty[selT].classList.add("wrong");
+  const c=car.cnt,sc=c*SINGLE[car.tier],mc=MEM[car.tier],typeWhy=car.often?`About ${c} washes a month: ${c} × $${SINGLE[car.tier]} = $${sc} single vs $${mc} membership${sc<mc?` (just $${(mc-sc).toFixed(2)} more for unlimited washes)`:""} → Membership`:`About ${c} wash${c>1?"es":""} a month: $${sc} single vs $${mc} membership → Single wash`;
+  let pts=0,head,saved=false;
+  if(timeout){streak=0;mult=1;score=Math.max(0,score-20);head='<strong style="color:var(--bad)">Driver left.</strong>'}
+  else{
+   const full=pOK&&tOK;
+   if(full){streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));if(has("tire")&&bonus<15){left+=1;bonus++}}
+   else if(forgive){forgive--;saved=true}
+   else{streak=0;mult=1}
+   const step=full&&car.tier===1?50:0;pts=Math.round(((pOK?100:0)+(tOK?100:0)+(full?40*pat/P:0)+step)*mult*(car.fam?2:1));score+=pts;
+   head=full?`<strong style="color:var(--ok)">${car.tier===1?"Smart step-up! ":"Perfect fit! "}+${pts}</strong>`:`<strong>${pts?"+"+pts:"No sale"}</strong>${saved?" · Ceramic Shield kept your streak":""}`;
+  }
+  $("#fb").innerHTML=`${head} ${esc(car.why)} → <strong>${PK[car.tier][0]}</strong>${pOver?` (${PK[selP][0]} is more than they need)`:""}${car.tier===1?`: for $7 more than First LUV they get ${LOTTA_ADD}`:""}. ${typeWhy}.`;
+  $("#ys").textContent=score;$("#mu").textContent="×"+mult.toFixed(1);
+  later(next,timeout||!(pOK&&tOK)?2200:1100);
+ };
+ const tryJudge=()=>{mark();if(selP!=null&&selT!=null&&!busy)judge(false)};
+ pk.forEach((b,i)=>b.onclick=()=>{if(busy)return;selP=i;tryJudge()});
+ ty.forEach((b,i)=>b.onclick=()=>{if(busy)return;selT=i;tryJudge()});
+ if($("#hint"))$("#hint").onclick=e=>{if(!hints||busy)return;hints--;if(car.pitch){const o=[...document.querySelectorAll("#po .opt")].find(b=>PITCH.some(q=>q[1]===b.textContent));if(o)o.classList.add("hint");e.target.textContent=`Hint (${hints} left)`;if(!hints)e.target.disabled=true;return}pk[car.tier].classList.add("hint");ty[car.often].classList.add("hint");e.target.textContent=`Hint (${hints} left)`;if(!hints)e.target.disabled=true};
+ next();
+ every(()=>{
+  el+=.1;left-=.1;if(!busy){pat-=.1;if($("#pt"))$("#pt").style.width=Math.max(0,pat/P*100)+"%";if(pat<=0)judge(true)}
+  const s=Math.min(60,Math.floor(el));if(s>=tl.length){tl.push(score)}
+  $("#gs").textContent=ghost.tl[Math.min(60,Math.floor(el))];
+  $("#clk").textContent=Math.max(0,Math.ceil(left))+"s";
+  if(left<=0){while(tl.length<61)tl.push(score);tl[60]=score;finish("rush",score,ghost.tl[60],{tl})}
+ },100);
+}
+
+/* ---------- Tunnel Rush ---------- */
+function playTunnel(){
+ stopAll();
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span id="sh"></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  ${has("graphene")?'<div class="pubtns" style="margin-top:0"><button class="turbo" id="tb" disabled>TURBO</button></div>':""}<div class="cv" id="cv"><canvas id="c"></canvas></div>
+  <p class="note">Drag or tap where you want to go. Arrow keys work too.</p>`;
+ const cv=$("#c"),box=$("#cv"),ctx=cv.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1);
+ const W=box.clientWidth,H=Math.max(380,Math.min(innerHeight-(has("graphene")?290:230),620));
+ cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+ const cw=Math.max(34,W*.13),chh=cw*1.75,cy=H-chh-18,steer=(has("tire")?1.8:1)*W*1.1;
+ let x=W/2,tx=W/2,t=0,score=0,items=[],acc=0,stun=0,shields=has("ceramic")?3:0,charge=0,turbo=0,flash=0,shake=0,keys=0,xs=[],tl=[0],last=performance.now(),off=0;
+ const sc=k=>k*(H/600);
+ const setT=e=>{const r=cv.getBoundingClientRect();tx=Math.min(W-cw/2,Math.max(cw/2,e.clientX-r.left))};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);setT(e)};cv.onpointermove=e=>{if(e.buttons||e.pointerType==="touch")setT(e)};
+ keyH=e=>{const d=e.type==="keydown";if(e.key==="ArrowLeft"){keys=d?-1:keys===-1?0:keys;e.preventDefault()}if(e.key==="ArrowRight"){keys=d?1:keys===1?0:keys;e.preventDefault()}};
+ addEventListener("keydown",keyH);addEventListener("keyup",keyH);
+ const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
+ const updSh=()=>{$("#sh").textContent=shields?"Shield ×"+shields:""};updSh();
+ const car=(cx,cyy,col,alpha,glow)=>{ctx.save();ctx.globalAlpha=alpha;if(glow){ctx.shadowColor="#f5b700";ctx.shadowBlur=24}
+  ctx.fillStyle=col;rr(cx-cw/2,cyy,cw,chh,cw*.3);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle="rgba(207,232,255,.9)";rr(cx-cw*.36,cyy+chh*.16,cw*.72,chh*.2,5);ctx.fill();rr(cx-cw*.32,cyy+chh*.66,cw*.64,chh*.14,4);ctx.fill();
+  ctx.fillStyle="#111";[[-.56,.12],[.44,.12],[-.56,.7],[.44,.7]].forEach(([a,b])=>{rr(cx+cw*a,cyy+chh*b,cw*.12,chh*.18,3);ctx.fill()});ctx.restore()};
+ const rr=(a,b,w,h,r)=>{ctx.beginPath();ctx.roundRect(a,b,w,h,r)};
+ const frame=now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  const v=sc(230+t*5)*(turbo>0?1.35:1);off=(off+v*dt)%sc(90);
+  acc+=dt;const iv=Math.max(.26,.5-t*.004);
+  while(acc>iv){acc-=iv;const r=Math.random(),ty=r<.62?"suds":r<.83?"mud":"bug";items.push({ty,x:rnd(W*.1,W*.9),y:-30,r:ty==="suds"?sc(15):ty==="mud"?sc(19):sc(13),w:rnd(0,6)})}
+  if(keys)tx=Math.min(W-cw/2,Math.max(cw/2,x+keys*80));
+  const sp=steer*(stun>0?.3:1),d=tx-x;x+=Math.sign(d)*Math.min(Math.abs(d),sp*dt);
+  if(stun>0)stun-=dt;if(turbo>0)turbo-=dt;if(flash>0)flash-=dt;if(shake>0)shake-=dt;
+  if(has("graphene")&&turbo<=0)charge=Math.min(1,charge+dt/12);
+  for(const it of items){it.y+=v*dt;it.w+=dt*3;
+   if(it.ty==="suds"&&has("allluv")){const dx=x-it.x,dy=cy-it.y;if(Math.abs(dx)<sc(140)&&dy<sc(220)&&dy>-sc(20))it.x+=Math.sign(dx)*Math.min(Math.abs(dx),sc(300)*dt)}
+   if(!it.hit&&it.y+it.r>cy&&it.y-it.r<cy+chh&&Math.abs(it.x-x)<cw/2+it.r*.8){it.hit=1;
+    if(it.ty==="suds"){score+=Math.round(10*(has("lotta")?1.5:1)*(turbo>0?2:1))}
+    else if(turbo>0){}
+    else if(shields>0){shields--;flash=.3;updSh()}
+    else{score=Math.max(0,score-15);stun=has("presoak")?.5:1.2;shake=.25}}}
+  items=items.filter(it=>it.y<H+40&&!it.hit);
+  const ti=Math.floor(t*10);if(xs.length<=ti&&xs.length<=600)xs.push(+(x/W).toFixed(3));
+  const s=Math.floor(t);if(s>=tl.length&&s<=60)tl.push(score);
+  // draw
+  ctx.save();if(shake>0)ctx.translate(rnd(-4,4),rnd(-3,3));
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b1f55");g.addColorStop(1,"#06143a");ctx.fillStyle=g;ctx.fillRect(-10,-10,W+20,H+20);
+  for(let yy=-sc(90)+off;yy<H;yy+=sc(90)){ctx.strokeStyle="rgba(46,196,230,.22)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*.06,yy);ctx.lineTo(W*.94,yy);ctx.stroke()}
+  ctx.fillStyle="rgba(255,61,127,.28)";for(let yy=-sc(45)+off/2;yy<H;yy+=sc(45)){ctx.fillRect(0,yy,W*.05,sc(22));ctx.fillRect(W*.95,yy,W*.05,sc(22))}
+  for(const it of items){
+   if(it.ty==="suds"){ctx.fillStyle="rgba(255,255,255,.92)";[[0,0,1],[-.6,.3,.6],[.6,.35,.55],[0,-.6,.5]].forEach(([a,b,c])=>{ctx.beginPath();ctx.arc(it.x+a*it.r,it.y+b*it.r,it.r*c,0,7);ctx.fill()});ctx.fillStyle="rgba(46,196,230,.6)";ctx.beginPath();ctx.arc(it.x-it.r*.3,it.y-it.r*.3,it.r*.25,0,7);ctx.fill()}
+   else if(it.ty==="mud"){ctx.fillStyle="#7a4a1f";ctx.beginPath();for(let a=0;a<6.3;a+=.7){const rr2=it.r*(.8+.25*Math.sin(a*3+it.w));ctx.lineTo(it.x+Math.cos(a)*rr2,it.y+Math.sin(a)*rr2)}ctx.fill();ctx.fillStyle="#5a3412";ctx.beginPath();ctx.arc(it.x+it.r*.2,it.y-it.r*.2,it.r*.35,0,7);ctx.fill()}
+   else{ctx.fillStyle="rgba(220,230,255,.6)";const f=Math.sin(it.w*6)*.4+.6;ctx.beginPath();ctx.ellipse(it.x-it.r*.7,it.y,it.r*.8,it.r*.35*f,-.4,0,7);ctx.ellipse(it.x+it.r*.7,it.y,it.r*.8,it.r*.35*f,.4,0,7);ctx.fill();ctx.fillStyle="#1d2a14";ctx.beginPath();ctx.ellipse(it.x,it.y,it.r*.4,it.r*.7,0,0,7);ctx.fill()}}
+  const gi=Math.min(ghost.xs?ghost.xs.length-1:0,ti);
+  if(ghost.xs){const gx=ghost.xs[gi]*W;const gy=cy-chh*.55;car(gx,gy,"#9fb0c4",.35,false);ctx.fillStyle="rgba(255,255,255,.7)";ctx.font=`600 ${sc(13)}px Barlow`;ctx.textAlign="center";ctx.fillText(ghost.name,gx,gy-8)}
+  car(x,cy,has("graphene")?"#f5b700":"#ff3d7f",stun>0?.65:1,turbo>0);
+  if(flash>0){ctx.strokeStyle="#2ec4e6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,cy+chh/2,cw*.95,0,7);ctx.stroke()}
+  ctx.restore();
+  $("#ys").textContent=score;$("#gs").textContent=ghost.tl[Math.min(60,s)];$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if(tb){tb.disabled=charge<1||turbo>0;tb.textContent=turbo>0?"TURBO!":charge>=1?"TURBO":"TURBO "+Math.floor(charge*100)+"%"}
+  if(t>=60){while(tl.length<61)tl.push(score);tl[60]=score;while(xs.length<601)xs.push(xs[xs.length-1]||.5);finish("tunnel",score,ghost.tl[60],{tl,xs});return}
+  raf=requestAnimationFrame(frame)};
+ raf=requestAnimationFrame(frame);
+}
+
+/* ---------- Foam Fight ---------- */
+function playFoam(){
+ stopAll();
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span id="sh"></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  ${has("graphene")?'<div class="pubtns" style="margin-top:0"><button class="turbo" id="tb" disabled>TURBO</button></div>':""}
+  <div class="cv" id="cv"><canvas id="c"></canvas></div>
+  <p class="note">Drag to drive. Your foam cannon fires on its own at the nearest muddy car. Clean them before they mud you.</p>`;
+ const cv=$("#c"),box=$("#cv"),ctx=cv.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1);
+ const W=box.clientWidth,H=Math.max(380,Math.min(innerHeight-(has("graphene")?290:230),620));
+ cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+ const S0=Math.min(W,H)/600,cw=Math.max(30,44*S0*1.2),ch=cw*1.7,spd=(has("tire")?1.6:1)*300*S0;
+ const BOT=!!ghost.bot,nP=PU.filter(q=>has(q.k)).length,bSpd=spd/(has("tire")?1.6:1)*(BOT?.95+nP*.05:1),bRate=.36-nP*.02;
+ let bx=W*.3,by=H*.3,bang=-Math.PI/2,bScore=0,bFire=0,bStun=0,bShots=[];
+ let px=W/2,py=H*0.7,tx=px,ty=py,ang=-Math.PI/2,t=0,score=0,foes=[],shots=[],muds=[],acc=0,fireT=0,stun=0,shields=has("ceramic")?3:0,charge=0,turbo=0,flash=0,shake=0,pops=[],tl=[0],last=performance.now(),keys={x:0,y:0};
+ const setT=e=>{const r=cv.getBoundingClientRect();tx=Math.min(W-cw/2,Math.max(cw/2,e.clientX-r.left));ty=Math.min(H-ch/2,Math.max(ch/2,e.clientY-r.top))};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);setT(e)};cv.onpointermove=e=>{if(e.buttons||e.pointerType==="touch")setT(e)};
+ keyH=e=>{const d=e.type==="keydown"?1:0,k={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",-1],ArrowDown:["y",1]}[e.key];if(k){keys[k[0]]=d?k[1]:(keys[k[0]]===k[1]?0:keys[k[0]]);e.preventDefault()}};
+ addEventListener("keydown",keyH);addEventListener("keyup",keyH);
+ const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
+ const updSh=()=>{$("#sh").textContent=shields?"Shield ×"+shields:""};updSh();
+ const COLS=["#e8eef7","#ff7aa6","#5b6cff","#2ec4e6","#12a07a","#c0392b","#f5b700"];
+ const spawn=()=>{const side=Math.floor(Math.random()*4),big=Math.random()<Math.min(.45,.12+t*.006);
+  const f={x:side===0?-30:side===1?W+30:rnd(30,W-30),y:side===2?-40:side===3?H+40:rnd(30,H*0.6),hp:big?5:3,max:big?5:3,big,col:COLS[Math.floor(Math.random()*COLS.length)],th:rnd(1.2,2.6),a:0,wob:rnd(0,6)};foes.push(f)};
+ const rr=(a,b,w,h,r)=>{ctx.beginPath();ctx.roundRect(a,b,w,h,r)};
+ const drawCar=(x,y,a,col,sc,mud,glow,alpha)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.globalAlpha=alpha??1;const w=cw*sc,h=ch*sc;
+  if(glow){ctx.shadowColor="#f5b700";ctx.shadowBlur=22}ctx.fillStyle=col;rr(-w/2,-h/2,w,h,w*.3);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle="rgba(207,232,255,.9)";rr(-w*.36,-h*.34,w*.72,h*.2,4);ctx.fill();rr(-w*.32,h*.16,w*.64,h*.14,4);ctx.fill();
+  ctx.fillStyle="#111";[[-.56,-.38],[.44,-.38],[-.56,.2],[.44,.2]].forEach(([p,q])=>{rr(w*p,h*q,w*.12,h*.18,3);ctx.fill()});
+  if(mud>0){ctx.fillStyle=`rgba(110,66,26,${.35+.6*mud})`;for(let i=0;i<7;i++){const mx=Math.sin(i*2.1)*w*.32,my=Math.cos(i*1.7)*h*.38;ctx.beginPath();ctx.arc(mx,my,w*(.16+.14*mud),0,7);ctx.fill()}}
+  ctx.restore()};
+ const frame=now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  if(keys.x||keys.y){tx=Math.min(W-cw/2,Math.max(cw/2,px+keys.x*80));ty=Math.min(H-ch/2,Math.max(ch/2,py+keys.y*80))}
+  const dx=tx-px,dy=ty-py,dist=Math.hypot(dx,dy),mv=spd*(stun>0?(has("presoak")?.6:.3):1)*dt;
+  if(dist>2){px+=dx/dist*Math.min(dist,mv);py+=dy/dist*Math.min(dist,mv)}
+  if(stun>0)stun-=dt;if(turbo>0)turbo-=dt;if(flash>0)flash-=dt;if(shake>0)shake-=dt;
+  if(has("graphene")&&turbo<=0)charge=Math.min(1,charge+dt/12);
+  acc+=dt;const iv=Math.max(.75,2.1-t*.025);while(acc>iv){acc-=iv;if(foes.length<9)spawn()}
+  if(BOT){
+   if(bStun>0)bStun-=dt;
+   let bt=null,bd2=1e9;for(const q of foes){const d=Math.hypot(q.x-bx,q.y-by)+Math.hypot(q.x-px,q.y-py)*.25;if(d<bd2){bd2=d;bt=q}}
+   let gx=W/2+Math.cos(t*.7)*W*.25,gy=H/2+Math.sin(t*.9)*H*.25;
+   if(bt){bang=Math.atan2(bt.y-by,bt.x-bx);const sd=Math.min(W,H)*.28,d=Math.hypot(bt.x-bx,bt.y-by)||1;gx=bt.x-(bt.x-bx)/d*sd;gy=bt.y-(bt.y-by)/d*sd}
+   for(const m of muds){const mx=bx-m.x,my=by-m.y,md=Math.hypot(mx,my),mv=Math.hypot(m.vx,m.vy)||1;if(md<110*S0+40&&(m.vx*mx+m.vy*my)>0){const sg=(m.vx*my-m.vy*mx)>0?1:-1;gx=bx-m.vy/mv*80*sg;gy=by+m.vx/mv*80*sg}}
+   gx=Math.min(W-cw/2,Math.max(cw/2,gx));gy=Math.min(H-ch/2,Math.max(ch/2,gy));
+   const bdx=gx-bx,bdy=gy-by,bdd=Math.hypot(bdx,bdy),bmv=bSpd*(bStun>0?.3:1)*dt;if(bdd>2){bx+=bdx/bdd*Math.min(bdd,bmv);by+=bdy/bdd*Math.min(bdd,bmv)}
+   bFire-=dt;if(bt&&bStun<=0&&bFire<=0&&Math.hypot(bt.x-bx,bt.y-by)<Math.max(W,H)*.6){bFire=bRate;const sp=520*S0,o=rnd(-.09,.09);bShots.push({x:bx+Math.cos(bang)*ch*.5,y:by+Math.sin(bang)*ch*.5,vx:Math.cos(bang+o)*sp,vy:Math.sin(bang+o)*sp,life:1.2})}
+   for(const b of bShots){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+    for(const q of foes){if(!b.dead&&q.hp>0&&Math.hypot(q.x-b.x,q.y-b.y)<cw*(q.big?.85:.65)){b.dead=1;q.hp--;
+     if(q.hp<=0){const pts=q.big?80:50;bScore+=pts;pops.push({x:q.x,y:q.y,t:.8,txt:"Claude +"+pts,col:"#2ec4e6"})}}}}
+   bShots=bShots.filter(b=>!b.dead&&b.life>0);
+  }
+  // aim + fire
+  let tgt=null,bd=1e9;for(const f of foes){const d=Math.hypot(f.x-px,f.y-py);if(d<bd){bd=d;tgt=f}}
+  if(tgt){ang=Math.atan2(tgt.y-py,tgt.x-px)}
+  fireT-=dt;const rate=turbo>0?.12:.32;
+  if(tgt&&bd<Math.max(W,H)*.75&&fireT<=0){fireT=rate;const sp=520*S0,spread=has("allluv")?[-.12,.12]:[0];
+   spread.forEach(o=>shots.push({x:px+Math.cos(ang)*ch*.5,y:py+Math.sin(ang)*ch*.5,vx:Math.cos(ang+o)*sp,vy:Math.sin(ang+o)*sp,life:1.2}))}
+  for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
+   for(const f of foes){if(!s.dead&&f.hp>0&&Math.hypot(f.x-s.x,f.y-s.y)<cw*(f.big?.85:.65)){s.dead=1;f.hp--;
+    if(f.hp<=0){const pts=Math.round((f.big?80:50)*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;pops.push({x:f.x,y:f.y,t:.8,txt:"+"+pts,col:f.col})}}}}
+  shots=shots.filter(s=>!s.dead&&s.life>0);
+  for(const f of foes){if(f.hp<=0)continue;const toB=BOT&&Math.hypot(bx-f.x,by-f.y)<Math.hypot(px-f.x,py-f.y),fx=(toB?bx:px)-f.x,fy=(toB?by:py)-f.y,d=Math.hypot(fx,fy)||1;f.a=Math.atan2(fy,fx);
+   const want=d>H*.32?1:-.4,v=(40+t*1.2)*S0*want;f.x+=fx/d*v*dt+Math.cos(t*1.3+f.wob)*12*S0*dt;f.y+=fy/d*v*dt+Math.sin(t*1.1+f.wob)*12*S0*dt;
+   f.th-=dt;if(f.th<=0&&f.x>0&&f.x<W&&f.y>0&&f.y<H){f.th=rnd(1.6,3)-Math.min(.9,t*.012);const ms=(170+t*2)*S0;muds.push({x:f.x,y:f.y,vx:fx/d*ms,vy:fy/d*ms,life:3})}}
+  foes=foes.filter(f=>f.hp>0);
+  for(const m of muds){m.x+=m.vx*dt;m.y+=m.vy*dt;m.life-=dt;
+   if(BOT&&!m.dead&&Math.hypot(m.x-bx,m.y-by)<cw*.6){m.dead=1;bScore=Math.max(0,bScore-15);bStun=1.2;pops.push({x:bx,y:by,t:.8,txt:"Claude −15",col:"#7a4a1f"})}
+   if(!m.dead&&Math.hypot(m.x-px,m.y-py)<cw*.6){m.dead=1;if(turbo>0){}else if(shields>0){shields--;flash=.3;updSh()}else{score=Math.max(0,score-15);stun=1.2;shake=.25}}}
+  muds=muds.filter(m=>!m.dead&&m.life>0);
+  pops.forEach(p=>p.t-=dt);pops=pops.filter(p=>p.t>0);
+  const s=Math.floor(t);if(s>=tl.length&&s<=60)tl.push(score);
+  // draw
+  ctx.save();if(shake>0)ctx.translate(rnd(-4,4),rnd(-3,3));
+  ctx.fillStyle="#0b1f55";ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.strokeStyle="rgba(46,196,230,.16)";ctx.lineWidth=2;for(let gx=40*S0;gx<W;gx+=80*S0){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke()}
+  ctx.fillStyle="rgba(255,255,255,.05)";ctx.beginPath();ctx.arc(W/2,H/2,Math.min(W,H)*.18,0,7);ctx.fill();
+  for(const m of muds){ctx.fillStyle="#7a4a1f";ctx.beginPath();ctx.arc(m.x,m.y,9*S0+3,0,7);ctx.fill();ctx.fillStyle="#5a3412";ctx.beginPath();ctx.arc(m.x+2,m.y-2,4*S0+1,0,7);ctx.fill()}
+  for(const f of foes)drawCar(f.x,f.y,f.a,f.col,f.big?1.25:1,f.hp/f.max,false);
+  for(const sh of shots){ctx.fillStyle="rgba(255,255,255,.95)";ctx.beginPath();ctx.arc(sh.x,sh.y,6*S0+2,0,7);ctx.fill();ctx.fillStyle="rgba(46,196,230,.7)";ctx.beginPath();ctx.arc(sh.x-2,sh.y-2,2.5*S0+1,0,7);ctx.fill()}
+  if(BOT){for(const b of bShots){ctx.fillStyle="rgba(46,196,230,.95)";ctx.beginPath();ctx.arc(b.x,b.y,6*S0+2,0,7);ctx.fill()}
+   drawCar(bx,by,bang,"#2ec4e6",1,0,false,bStun>0?.6:1);ctx.fillStyle="#fff";ctx.font=`700 ${10*S0+8}px Barlow,sans-serif`;ctx.textAlign="center";ctx.fillText("Claude",bx,by-ch*.65)}
+  drawCar(px,py,ang,has("graphene")?"#f5b700":"#ff3d7f",1,0,turbo>0,stun>0?.6:1);
+  if(flash>0){ctx.strokeStyle="#2ec4e6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(px,py,cw*1.1,0,7);ctx.stroke()}
+  ctx.textAlign="center";ctx.font=`800 ${16*S0+6}px "Barlow Condensed",sans-serif`;
+  for(const p of pops){ctx.globalAlpha=Math.min(1,p.t*2);ctx.fillStyle="#fff";ctx.fillText(p.txt,p.x,p.y-(1-p.t)*30);ctx.globalAlpha=1}
+  ctx.restore();
+  $("#ys").textContent=score;$("#gs").textContent=BOT?bScore:ghost.tl[Math.min(60,s)];$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if(tb){tb.disabled=charge<1||turbo>0;tb.textContent=turbo>0?"TURBO!":charge>=1?"TURBO":"TURBO "+Math.floor(charge*100)+"%"}
+  if(t>=60){while(tl.length<61)tl.push(score);tl[60]=score;finish("foam",score,BOT?bScore:ghost.tl[60],{tl});return}
+  raf=requestAnimationFrame(frame)};
+ raf=requestAnimationFrame(frame);
+}
+
+/* ---------- dynamic question generator ---------- */
+const FACT=[
+ {p:"Presoak",w:["loosens road grime first so everything after works better","is the first product to hit the car","is a strong (high pH) cleaner that breaks down grease and oil"],s:["Loosen the grime first","First spray in the tunnel"],c:["What's the first spray that hits my car?","What loosens all the gunk before the brushes?"],t:["grime that needs loosening before anything else"]},
+ {p:"TPR 100",w:["cuts through heavy road film on really dirty cars"],s:["Heavy road film","Caked-on winter grime"],c:["It's been months. There's a gray film all over it.","It's filthy from the highway, like a gray haze."],t:["a gray film of road grime that won't budge"]},
+ {p:"Bug Remover",w:["softens bugs so they rinse right off"],s:["Bugs on the bumper","Love bugs on the grille"],c:["My bumper is covered in bugs.","Just got back from a road trip. Bugs everywhere.","The front of my car looks like a bug graveyard."],t:["bugs caked all over the front bumper"]},
+ {p:"Wheel Cleaner",w:["breaks down brake dust on the wheels"],s:["Brake dust on the wheels","Brown, grimy rims"],c:["My wheels are always brown.","What's this black dust all over my rims?"],t:["brown brake dust on all four rims"]},
+ {p:"Tire Shine",w:["makes tires dark and glossy"],s:["Dull, faded tires","Tires look gray"],c:["My tires look so faded.","Can you make my tires black again?"],t:["tires that look gray and faded"]},
+ {p:"Carnauba Wax",w:["adds shine and makes water bead up"],s:["Dull paint, wants shine","Wants that wet-look shine"],c:["My paint looks so dull lately.","I want it to really shine."],t:["paint that looks flat and dull"]},
+ {p:"X55 Drying Agent",w:["turns water into beads so the blowers push it off"],s:["Water spots after washing","Water clings to the paint"],c:["I always get water spots when I wash at home.","Why don't I get spots here like I do at home?"],t:["water that clings and dries into spots"]},
+ {p:"Glass Cleaner",w:["leaves glass streak-free for a clearer view"],s:["Streaky windshield","Hazy windows"],c:["My windshield is all streaky.","I can barely see out of my windshield at night."],t:["a hazy, streaky windshield"]},
+ {p:"Fusion Bath",w:["is the colorful foam that cleans and preps the paint"],s:["The colorful foam","Pink and blue foam"],c:["What's that pink and blue foam?","My kids love the rainbow foam. What is it?"],t:["kids in the back pointing at the colorful foam"]},
+ {p:"Cleantech",w:["is an acid cleaner for minerals and rust specks"],s:["Minerals and rust specks","Tiny orange specks"],c:["There are little orange specks on my paint.","Hard water left crusty marks on my car."],t:["mineral deposits and tiny rust specks"]},
+ {p:"Ceramic Extreme",w:["adds ceramic protection so rain beads off (All the LUV and up)"],s:["Ceramic protection","Rain all week"],c:["Do you do ceramic here?","It's supposed to rain all week. Anything that helps?"],t:["a customer asking about ceramic"]},
+ {p:"Graphene",w:["is our top protection, only in True LUV"],s:["Our best protection","Graphene"],c:["What's your best protection?","What's this Graphene I keep hearing about?"],t:["a customer who wants our top protection"]},
+ {p:"Lime Off",w:["keeps our equipment free of buildup and never goes on cars"],s:["Buildup on OUR equipment"],c:[],t:["scale buildup on the tunnel equipment"]},
+ {p:"Bubblegum Infusions",w:["adds the bubblegum scent"],s:["That bubblegum smell"],c:["Why does my car smell like bubblegum?"],t:["a customer asking about the sweet smell"]}];
+const CONFL=[["Wheel Cleaner","Cleantech"],["X55 Drying Agent","Cleantech"],["Carnauba Wax","Ceramic Extreme","Graphene","X55 Drying Agent"],["Presoak","TPR 100"]];
+const okWith=(a,b)=>a!==b&&!CONFL.some(g=>g.includes(a)&&g.includes(b));
+const one=a=>a[Math.floor(Math.random()*a.length)];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const lc=s=>s[0].toLowerCase()+s.slice(1);
+function wrongP(p,n){return pickN(FACT.filter(f=>okWith(p,f.p)),n)}
+const GIVE={"Graphene":"graphene","Ceramic Extreme":"ceramic","Fusion Bath":"fusion"},CUSTP=["Tire Shine","Carnauba Wax","Graphene","Ceramic Extreme","Fusion Bath","Bug Remover","Wheel Cleaner","Glass Cleaner","Bubblegum Infusions"];
+function qProduct(){
+ const f=one(FACT),wr=wrongP(f.p,3),key=GIVE[f.p]||"~~",cs=f.c.filter(x=>!x.toLowerCase().includes(key)),ts=f.t.filter(x=>!x.toLowerCase().includes(key)&&!["Lime Off","Bubblegum Infusions","Fusion Bath","Graphene"].includes(f.p));
+ let mode=Math.floor(Math.random()*6);if(mode===5&&!cs.length)mode=2;if(mode===0&&!ts.length)mode=3;
+ const e=`${f.p} ${f.w[0]}.`;
+ if(mode===5){const c=one(cs);return{q:one([`Customer: “${c}” Which product do you talk about?`,`A customer says, “${c}” Which product fits?`,`“${c}” Which product is the answer?`]),o:[f.p,...wr.map(x=>x.p)],e}}
+ if(mode===0){const t=one(ts);return{q:one([`A car pulls in with ${t}. Which product handles it?`,`Your coworker points out ${t}. What should they mention?`,`You're loading a car and notice ${t}. What takes care of it?`]),o:[f.p,...wr.map(x=>x.p)],e}}
+ if(mode===1){return{q:one([`What does ${f.p} do?`,`A new hire asks what ${f.p} is for. It…`].concat(CUSTP.includes(f.p)?[`Customer: “What's ${f.p}?” Best answer: it…`]:[])),o:[cap(f.w[0]),...wr.map(x=>cap(x.w[0]))],e}}
+ if(mode===2){const w=one(f.w);return{q:`Which product ${w}?`,o:[f.p,...wr.map(x=>x.p)],e}}
+ if(mode===3){const w=one(f.w);return{q:`Fill in the blank: “___ ${w}.”`,o:[f.p,...wr.map(x=>x.p)],e}}
+ return{q:one([`A coworker says ${f.p} ${wr[0].w[0]}. That's wrong. What does ${f.p} really do? It…`,`Quick check: what's ${f.p} really for? It…`]),o:[cap(f.w[0]),...wr.map(x=>cap(x.w[0]))],e};
+}
+const PKN=["First LUV","Lotta LUV","All the LUV","True LUV"];
+const offer=(k,m)=>m?`${PKN[k]} membership ($${MEM[k]}/mo)`:`${PKN[k]} single ($${SINGLE[k]})`;
+function qCombo(){
+ const tier=Math.floor(Math.random()*4),k=Math.floor(Math.random()*NEED[tier].length),need=NEED[tier][k],m=Math.random()<.5,often=one(OFTEN[m?1:0]);
+ const said=Math.random()<.5?`${need} ${often}`:`${often} ${need}`;
+ const alts=[[tier,!m],[tier===3?2:tier+1,m],[tier===0?1:tier-1,m],[3,true],[0,false]].filter(([a,b])=>!(a===tier&&b===m));
+ const seen=new Set([tier+"|"+m]),wr=[];for(const [a,b] of alts){const key=a+"|"+b;if(!seen.has(key)){seen.add(key);wr.push(offer(a,b))}if(wr.length===3)break}
+ const q=one([`Customer: “${said}” What do you recommend?`,`At the pay station you hear: “${said}” Best offer?`,`Your coworker's customer says, “${said}” What should they recommend?`,`A driver rolls up: “${said}” What fits them?`]);
+ return{q,o:[offer(tier,m),...wr],e:`${WHY[tier][k]}. ${m?"Washes 2+ times a month, so membership.":"Doesn't wash often, so a single wash."}`};
+}
+const ADD7=["Tire Shine, carnauba wax, Wheel Cleaner and Triple Foam","Shiny tires, a wax shine that beads water, and clean wheels","Tires, wheels and wax: the things people actually notice"];
+function qSeven(){
+ return one([
+  ()=>({q:one(["What does a customer get for $7 more than the $10?","A customer asks what the $17 has that the $10 doesn't.","Your new hire asks why we suggest the $17 over the $10. What do you tell them?","Finish the pitch: “For just $7 more, you get…”"]),o:[one(ADD7),"A longer pass and extra drying time","Ceramic and Graphene protection","The same wash, just a bigger brush"],e:`Lotta LUV adds ${LOTTA_ADD} for $7 more.`}),
+  ()=>({q:one(["Customer: “Does the $10 do my tires?”","Which is the cheapest wash with Tire Shine?","A customer wants shiny tires but doesn't want to spend much. What's the move?"]),o:["Lotta LUV, $17: Tire Shine starts there","First LUV, $10: every wash does tires","True LUV, $27: tires are top-wash only","All the LUV, $22: it's the first with tires"],e:"Tire Shine starts at Lotta LUV ($17)."}),
+  ()=>({q:one(["Customer: “Why shouldn't I just get the $10?”","Customer: “Is the $17 really worth it?”","A customer says the $10 is good enough. What's a low-pressure reply?","Someone asks what they're missing with the $10."]),o:[one(["The $10 gets it clean. The $17 makes it shine: wax, tires and wheels.","Totally fine if you just want clean. For $7 more it'll shine, tires and wheels too."]),"The $10 skips the soap, so it barely rinses.","The $10 can scratch your paint.","The $10 is only for older cars."],e:"Be honest: the $10 cleans; the $17 adds the shine people notice."})])();
+}
+function qClose(){
+ return one([
+  ()=>({q:one(["A customer already paid for a single but washes every week. What's your close?","Customer: “I already paid today. Why would I join now?”","Your coworker's customer just bought a single, then says they wash every Saturday. What should they say?"]),o:[one(["Join within 72 hours and we'll refund your single wash.","If you join within 72 hours, we'll refund today's wash."]),"Memberships start next month, so come back then.","You'd pay for both, but it's worth it.","Cancel today's wash first, then we can sign you up."],e:"Join within 72 hours and we'll refund the single wash."}),
+  ()=>({q:one(["A customer agrees to join after paying for a single. What's the right order?","You're processing a join-and-refund. What happens first?","Put the refund close in order:"]),o:["Create the account and run the membership payment, then refund the single by searching history with the last 4 of the card","Refund the single first, then sign them up","Sign them up and tell them the refund happens automatically","Refund half now, half next month"],e:"Membership payment first, then refund the single wash using the last 4 of the card."}),
+  ()=>{const m=Math.random()<.6,c=one(OFTEN[m?1:0]);return{q:one([`Customer: “${c}” Membership or single wash?`,`You hear: “${c}” Which way do you steer them?`]),o:m?["Membership: they wash 2+ times a month","Single wash: memberships are for families","Single wash: wait until they ask","The top single wash"]:["Single wash: they don't wash often","Membership: everyone should join","The top membership","Tell them to come back more"],e:"2+ washes a month = membership. Less than that, a single wash."}}])();
+}
+function genQ(mix){
+ const r=Math.random(),m=mix||"all";
+ if(m==="product")return qProduct();
+ if(m==="sell"){return r<.35?qCombo():r<.7?qSeven():qClose()}
+ return r<.4?qProduct():r<.6?qCombo():r<.8?qSeven():qClose();
+}
+/* short prompts for Lane Runner: problem -> product */
+function laneQ(){
+ if(Math.random()<.3){const k=Math.floor(Math.random()*4),pk=[["Just wants it clean, once a month","Asks for the cheapest wash"],["Shiny tires, cheapest wash?","Wants a step up from basic","Faded tires, cheapest wash?"],["Ceramic, cheapest wash?","Rain all week, wants protection"],["Graphene: which wash?","Wants your very best"]][k];
+  const lab=["First LUV $10","Lotta LUV $17","All the LUV $22","True LUV $27"],w=pickN([0,1,2,3].filter(x=>x!==k),2);
+  if(Math.random()<.25)return{p:one(["Washes every week","Comes in twice a month","Drives for Uber, always dirty"]),a:"Membership",w:pickN(["First LUV $10","Lotta LUV $17","True LUV $27"],2)};
+  return{p:one(pk),a:lab[k],w:w.map(x=>lab[x])}}
+ const NO=["Lime Off","Bubblegum Infusions"],f=one(FACT.filter(x=>!NO.includes(x.p))),key={"Graphene":"graphene","Ceramic Extreme":"ceramic","Fusion Bath":"fusion"}[f.p]||"~~";
+ const pool=f.s.map(x=>({x,c:0})).concat(f.c.map(x=>({x,c:1}))).filter(o=>!o.x.toLowerCase().includes(key)),pk=one(pool);
+ return{p:pk.c?"Customer: “"+pk.x+"”":pk.x,a:f.p,w:pickN(FACT.filter(x=>!NO.includes(x.p)&&okWith(f.p,x.p)),2).map(x=>x.p)};
+}
+/* Pay Station lines */
+function panicQ(){
+ const r=Math.random();
+ if(r<.15){const x=one(PANIC);return{l:x[0],a:x[1]}}
+ const tier=Math.floor(Math.random()*4),need=one(NEED[tier]),a=[0,1,2,2][tier];
+ if(r<.5)return{l:one(OFTEN[1])+" "+need,a:3};
+ if(r<.65)return{l:one(OFTEN[0])+" "+need,a};
+ return{l:need,a};
+}
+/* Member Match boards */
+const KW={"Bug Remover":["bug"],"Wheel Cleaner":["wheel","brake","rim"],"Tire Shine":["tire"],"Carnauba Wax":["shine","dull","sharp"],"Ceramic Extreme":["ceramic","rain","protect","roll off"],"Graphene":["graphene","protection","best"],"X55 Drying Agent":["spot","roll off"],"Glass Cleaner":["windshield","glass"],"TPR 100":["film","filthy"],"Cleantech":["speck","rust"]};
+function matchBoard(){
+ const prods=[];for(const f of pickN(FACT.filter(x=>!["Lime Off","Bubblegum Infusions"].includes(x.p)),14)){if(prods.every(p=>okWith(p.p,f.p)))prods.push(f);if(prods.length===3)break}
+ const bad=prods.flatMap(p=>KW[p.p]||[]),clean=l=>!bad.some(k=>l.toLowerCase().includes(k));
+ const pk=[["First LUV · $10",NEED[0]],["Lotta LUV · $17",NEED[1]],["All the LUV · $22",NEED[2]],["True LUV · $27",NEED[3]]].map(([a,ls])=>[a,ls.filter(clean)]).filter(x=>x[1].length);
+ const lotta=pk.find(x=>x[0].startsWith("Lotta")),others=pickN(pk.filter(x=>x!==lotta),1);
+ const pairs=[[lotta[0],one(lotta[1])],...others.map(x=>[x[0],one(x[1])]),["Membership",one(OFTEN[1])],...prods.map(f=>{const k=GIVE[f.p]||"~~",pool=f.s.concat(f.c).filter(x=>!x.toLowerCase().includes(k));return[f.p,one(pool)]})];
+ if(Math.random()<.5)pairs.splice(1,1,["Join in 72 hrs: refund today's wash",one(["Already paid, now wants to join","Paid for a single, then decided to join"])]);
+ return pairs.slice(0,6);
+}
+
+/* ---------- shared for new games ---------- */
+const nPU=()=>PU.filter(q=>has(q.k)).length;
+const ghostAt=s=>ghost.tl?ghost.tl[Math.max(0,Math.min(60,s))]:0;
+const padTL=(tl,score)=>{while(tl.length<61)tl.push(score);tl[60]=score;return tl};
+const turboBtn=()=>has("graphene")?'<div class="pubtns" style="margin-top:0"><button class="turbo" id="tb" disabled>TURBO</button></div>':"";
+
+/* ---------- Brush Brawl ---------- */
+function playBrawl(){
+ stopAll();
+ const BOT=!!ghost.bot,QT=has("tire")?20:14,n=nPU();
+ let curE="",t=0,score=0,opp=0,hp=100,ohp=100,qt=0,locked=false,streak=0,shields=has("ceramic")?2:0,fifty=has("presoak")?2:0,special=0,specOn=false,rights=0,tl=[0],otl=[0],botAt=0,botOk=false,lastS=0,over=false;
+ const fighter=(c,flip)=>`<svg viewBox="0 0 100 120" style="transform:scaleX(${flip?-1:1})"><rect x="44" y="60" width="12" height="52" rx="4" fill="#9aa5b5"/><rect x="18" y="104" width="64" height="10" rx="5" fill="#556"/><g fill="${c}">${[0,1,2,3,4,5].map(i=>`<rect x="${14+i*12}" y="${10+(i%2)*4}" width="10" height="52" rx="5" opacity="${.75+(i%2)*.25}"/>`).join("")}</g><circle cx="38" cy="36" r="7" fill="#fff"/><circle cx="62" cy="36" r="7" fill="#fff"/><circle cx="${flip?36:40}" cy="37" r="3.5" fill="#0d1b2a"/><circle cx="${flip?60:64}" cy="37" r="3.5" fill="#0d1b2a"/><path d="M38 50 Q50 ${58} 62 50" stroke="#0d1b2a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span id="sh">${shields?"Block ×"+shields:""}</span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  <div class="ring"><div class="ftr" id="f1"><div class="hp"><div id="h1" style="width:100%"></div></div>${fighter("#ff3d7f")}<span>You</span></div>
+   <div class="pow" id="pow"></div>
+   <div class="ftr" id="f2"><div class="hp"><div id="h2" style="width:100%"></div></div>${fighter("#2ec4e6",1)}<span>${esc(ghost.name)}</span></div></div>
+  <div class="bar"><div id="qb" style="width:100%"></div></div>
+  <div class="qq" id="qq"></div><div class="opts" id="op"></div>
+  <div class="pubtns">${has("presoak")?'<button id="ff">50/50 (2)</button>':""}${has("graphene")?'<button class="turbo" id="sp" disabled>SPECIAL 0/3</button>':""}</div>
+  <div class="fb" id="fb">Right answers land hits. Faster answers hit harder.</div>`;
+ const hpUpd=()=>{$("#h1").style.width=Math.max(0,hp)+"%";$("#h2").style.width=Math.max(0,ohp)+"%";$("#sh").textContent=shields?"Block ×"+shields:""};
+ const pow=(who,txt)=>{const el=$(who===1?"#f2":"#f1");el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit");$("#pow").textContent=txt;$("#pow").className="pow on "+(who===1?"r":"l")};
+ const hurtMe=(d,why)=>{if(shields>0){shields--;hpUpd();$("#fb").textContent="Blocked! "+(why||"");pow(2,"BLOCK");return}hp-=d;hpUpd();pow(2,"-"+Math.round(d));if(why)$("#fb").textContent=why};
+ const show=()=>{
+  const q=Math.random()<.2?(b=>({q:b.q,o:b.o.slice(),e:b.e}))(one(BANK)):genQ();qt=QT;locked=false;
+  curE=q.e||"";const opts=pickN(q.o.map((x,k)=>({x,ok:k===0})),q.o.length);
+  $("#qq").textContent=q.q;$("#op").innerHTML=opts.map(o=>`<button class="opt" data-ok="${o.ok?1:0}">${esc(o.x)}</button>`).join("");
+  if($("#ff"))$("#ff").disabled=!fifty;
+  if(BOT){botOk=Math.random()<Math.min(.9,.66+n*.03);botAt=QT-rnd(4.8,11.6)*(1-n*.04)}
+ };
+ const endQ=ms=>{locked=true;later(()=>{if(!over)show()},ms)};
+ const ko=()=>{if(over)return;over=true;if(ohp<=0){score+=250;$("#fb").textContent="K.O.! +250"}else $("#fb").textContent="You got K.O.'d!";const s=Math.min(60,Math.floor(t));
+  later(()=>{const ot=BOT?opp:ghostAt(60);finish("brawl",score,ot,{tl:padTL(tl,score)})},1400)};
+ $("#op").onclick=e=>{const b=e.target.closest(".opt");if(!b||locked||over)return;
+  const ok=b.dataset.ok==="1";[...$("#op").children].forEach(x=>{if(x.dataset.ok==="1")x.classList.add("right")});
+  if(!ok&&curE)later(()=>{if(!over)$("#fb").textContent=curE},10);
+  if(ok){b.classList.add("right");streak++;rights++;const combo=has("allluv")&&streak%3===0,sp=specOn;let dmg=(8+qt*.65)*(combo?2:1)*(sp?3:1);let pts=Math.round((100+qt*7.5)*(has("lotta")?1.5:1)*(sp?2:1));
+   specOn=false;if(has("graphene")){special=Math.min(3,special+1)}
+   score+=pts;ohp-=dmg;hpUpd();pow(1,(sp?"SPECIAL! ":combo?"COMBO! ":"")+"+"+pts);$("#fb").textContent=sp?"Special move! Triple damage.":combo?"3 in a row: double hit!":"Clean hit!";
+   if(ohp<=0){ko();return}}
+  else{b.classList.add("wrong");streak=0;score=Math.max(0,score-25);hurtMe(8,"Wrong answer opens you up. The right one is in green.")}
+  if(hp<=0){ko();return}endQ(ok?700:1600)};
+ if($("#ff"))$("#ff").onclick=()=>{if(!fifty||locked)return;fifty--;$("#ff").textContent=`50/50 (${fifty})`;const w=[...$("#op").children].filter(x=>x.dataset.ok!=="1");pickN(w,Math.max(1,w.length-1)).forEach(x=>x.classList.add("gone"));$("#ff").disabled=true};
+ if($("#sp"))$("#sp").onclick=()=>{if(special>=3){special=0;specOn=true;$("#fb").textContent="Special ready: your next right answer hits 3× harder."}};
+ show();
+ every(()=>{if(over)return;t+=.1;const s=Math.floor(t);
+  if(!locked){qt=Math.max(0,qt-.1);$("#qb").style.width=qt/QT*100+"%";
+   if(BOT&&qt<=botAt&&botAt>0){botAt=-1;if(botOk){const pts=Math.round(100+qt*7.5);opp+=pts;hurtMe(8+qt*.65,"Claude answered first! Right answer in green.");streak=0;[...$("#op").children].forEach(x=>{if(x.dataset.ok==="1")x.classList.add("right")});if(hp<=0){ko();return}endQ(1500);return}else $("#fb").textContent=one(["Claude swung and missed! Your shot.","Claude guessed wrong. Take the hit!","Whiff! Claude got that one wrong."])}
+   if(qt<=0){streak=0;$("#fb").textContent="Too slow! Right answer in green.";[...$("#op").children].forEach(x=>{if(x.dataset.ok==="1")x.classList.add("right")});endQ(1300)}}
+  if(!BOT&&s>lastS&&s<=60){const d=ghostAt(s)-ghostAt(s-1);lastS=s;if(d>0){hurtMe(Math.min(22,d/6));if(hp<=0){ko();return}}}
+  if(s>=tl.length&&s<=60){tl.push(score)}
+  $("#ys").textContent=score;$("#gs").textContent=BOT?opp:ghostAt(s);$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if($("#sp")){$("#sp").disabled=special<3||specOn;$("#sp").textContent=specOn?"SPECIAL ON":special>=3?"SPECIAL":"SPECIAL "+special+"/3"}
+  if(t>=60){over=true;finish("brawl",score,BOT?opp:ghostAt(60),{tl:padTL(tl,score)})}
+ },100);
+}
+
+/* ---------- Lane Runner ---------- */
+function playLane(){
+ stopAll();
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span id="sh"></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  ${turboBtn()}<div class="prompt" id="pr">Swipe or tap left/right to change lanes.</div>
+  <div class="cv" id="cv"><canvas id="c"></canvas></div>
+  <p class="note">Drive through the arch with the right answer. Grab suds, dodge mud.</p>`;
+ const cv=$("#c"),box=$("#cv"),ctx=cv.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1);
+ const W=box.clientWidth,H=Math.max(380,Math.min(innerHeight-(has("graphene")?330:270),600));
+ cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+ const LW=W/3,S0=Math.min(W,H)/600,cw=Math.min(LW*.42,52),ch=cw*1.7,PY=H-ch*.9;
+ let t=0,score=0,lane=1,px=LW*1.5,objs=[],archT=1.2,itemT=0,stun=0,shields=has("ceramic")?3:0,charge=0,turbo=0,pops=[],tl=[0],last=performance.now(),deck=[],road=0,flash=0,cur=null;
+ const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
+ const updSh=()=>{$("#sh").textContent=shields?"Shield ×"+shields:""};updSh();
+ const go=d=>{lane=Math.max(0,Math.min(2,lane+d))};
+ let sx=null;cv.onpointerdown=e=>{sx=e.clientX};cv.onpointerup=e=>{const r=cv.getBoundingClientRect(),dx=e.clientX-(sx??e.clientX);if(Math.abs(dx)>25)go(dx>0?1:-1);else go(e.clientX-r.left<W/2?-1:1);sx=null};
+ keyH=e=>{if(e.type!=="keydown")return;if(e.key==="ArrowLeft"){go(-1);e.preventDefault()}if(e.key==="ArrowRight"){go(1);e.preventDefault()}};
+ addEventListener("keydown",keyH);addEventListener("keyup",keyH);
+ const wrap=(txt,max)=>{const w=txt.split(" "),out=[];let l="";w.forEach(x=>{if((l+" "+x).trim().length>max){out.push(l.trim());l=x}else l+=" "+x});out.push(l.trim());return out};
+ const frame=now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  const v=(150+t*1.6)*S0*1.05*(stun>0?(has("presoak")?.75:.5):1);road=(road+v*dt)%60;
+  const tx=LW*(lane+.5);px+=(tx-px)*Math.min(1,dt*(has("tire")?16:10));
+  if(stun>0)stun-=dt;if(turbo>0)turbo-=dt;if(flash>0)flash-=dt;if(has("graphene")&&turbo<=0)charge=Math.min(1,charge+dt/12);
+  archT-=dt;if(archT<=0&&!objs.some(o=>o.arch)){const a=laneQ(),labs=pickN([{x:a.a,ok:1},...a.w.map(x=>({x,ok:0}))],3);
+   cur=a;$("#pr").innerHTML=`<b>${esc(a.p)}</b>`;objs.push({arch:1,y:-80-(has("tire")?v*1.2:0),labs});archT=rnd(1.6,2.4)}
+  itemT-=dt;if(itemT<=0){itemT=rnd(.35,.6);const ar=objs.find(o=>o.arch);if(!ar||ar.y>H*.35||ar.y<-40){const l=Math.floor(Math.random()*3);objs.push({mud:Math.random()<.3+Math.min(.2,t*.004),l,y:-30})}}
+  for(const o of objs){o.y+=v*dt;
+   if(has("allluv")&&!o.arch&&!o.mud&&o.y>PY-220*S0&&o.y<PY){const ox=LW*(o.l+.5);o.l=ox<px-4?o.l+.04:ox>px+4?o.l-.04:o.l}
+   if(o.arch&&!o.done&&o.y>=PY-ch*.3){o.done=1;const k=Math.max(0,Math.min(2,Math.round(px/LW-.5))),hit=o.labs[k];
+    if(hit.ok){const pts=Math.round(100*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;pops.push({x:px,y:PY-ch,t:1,txt:"+"+pts+" "+hit.x,ok:1});$("#pr").innerHTML=`✓ <b>${esc(hit.x)}</b>: right call!`}
+    else{const right=o.labs.find(x=>x.ok).x;if(turbo>0){}else if(shields>0){shields--;flash=.3;updSh()}else{score=Math.max(0,score-30);stun=.8}pops.push({x:px,y:PY-ch,t:1.2,txt:"✗ "+right,ok:0});$("#pr").innerHTML=`✗ ${esc(cur.p)}: <b>${esc(right)}</b>`}}
+   if(!o.arch&&!o.hit&&Math.abs(o.y-PY)<ch*.55&&Math.abs(LW*(o.l+.5)-px)<cw*.8){o.hit=1;
+    if(o.mud){if(turbo>0){}else if(shields>0){shields--;flash=.3;updSh()}else{score=Math.max(0,score-15);stun=.8;pops.push({x:px,y:PY-ch,t:.7,txt:"-15",ok:0})}}
+    else{const pts=Math.round(5*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts}}}
+  objs=objs.filter(o=>o.y<H+90&&!(o.hit&&!o.mud));pops.forEach(p=>p.t-=dt);pops=pops.filter(p=>p.t>0);
+  const s=Math.floor(t);if(s>=tl.length&&s<=60)tl.push(score);
+  // draw
+  ctx.fillStyle="#2a3140";ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.setLineDash([24,36]);ctx.lineDashOffset=-road;
+  [1,2].forEach(i=>{ctx.beginPath();ctx.moveTo(LW*i,0);ctx.lineTo(LW*i,H);ctx.stroke()});ctx.setLineDash([]);
+  ctx.fillStyle="#0b1f55";ctx.fillRect(0,0,6,H);ctx.fillRect(W-6,0,6,H);
+  for(const o of objs){
+   if(o.arch){const ah=Math.max(54,64*S0);ctx.fillStyle="rgba(10,47,122,.92)";ctx.fillRect(0,o.y-ah/2,W,ah);
+    ctx.fillStyle="#2ec4e6";ctx.fillRect(0,o.y-ah/2-6,W,6);
+    o.labs.forEach((lb,k)=>{const cx=LW*(k+.5);ctx.strokeStyle=o.done?(lb.ok?"#12a07a":"rgba(255,255,255,.15)"):"rgba(255,255,255,.3)";ctx.lineWidth=2;ctx.strokeRect(LW*k+4,o.y-ah/2+4,LW-8,ah-8);
+     ctx.fillStyle="#fff";ctx.textAlign="center";const fs=Math.max(12,Math.min(16,LW/9));ctx.font=`700 ${fs}px Barlow,sans-serif`;const ls=wrap(lb.x,Math.floor(LW/(fs*.55)));ls.forEach((l,j)=>ctx.fillText(l,cx,o.y+(j-(ls.length-1)/2)*fs*1.1+fs*.35))})}
+   else if(o.mud){const x=LW*(o.l+.5);ctx.fillStyle="#7a4a1f";ctx.beginPath();ctx.ellipse(x,o.y,cw*.55,cw*.38,0,0,7);ctx.fill();ctx.fillStyle="#5a3412";ctx.beginPath();ctx.arc(x+5,o.y-3,cw*.15,0,7);ctx.fill()}
+   else{const x=LW*(o.l+.5);ctx.fillStyle="rgba(255,255,255,.92)";[[0,0,.26],[-.22,.1,.16],[.2,.12,.18]].forEach(([a,b,r])=>{ctx.beginPath();ctx.arc(x+a*cw,o.y+b*cw,r*cw,0,7);ctx.fill()})}}
+  ctx.save();ctx.translate(px,PY);ctx.globalAlpha=stun>0?.6:1;if(turbo>0){ctx.shadowColor="#f5b700";ctx.shadowBlur=22}
+  ctx.fillStyle=has("graphene")?"#f5b700":"#ff3d7f";ctx.beginPath();ctx.roundRect(-cw/2,-ch/2,cw,ch,cw*.3);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle="rgba(207,232,255,.9)";ctx.beginPath();ctx.roundRect(-cw*.36,-ch*.34,cw*.72,ch*.2,4);ctx.fill();ctx.restore();
+  if(flash>0){ctx.strokeStyle="#2ec4e6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(px,PY,cw*1.1,0,7);ctx.stroke()}
+  ctx.textAlign="center";ctx.font=`800 ${Math.max(15,18*S0)}px "Barlow Condensed",sans-serif`;
+  for(const p of pops){ctx.globalAlpha=Math.min(1,p.t*2);ctx.fillStyle=p.ok?"#7dffcf":"#ffb3c7";ctx.fillText(p.txt,Math.min(W-70,Math.max(70,p.x)),p.y-(1-p.t)*30);ctx.globalAlpha=1}
+  $("#ys").textContent=score;$("#gs").textContent=ghostAt(s);$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if(tb){tb.disabled=charge<1||turbo>0;tb.textContent=turbo>0?"TURBO!":charge>=1?"TURBO":"TURBO "+Math.floor(charge*100)+"%"}
+  if(t>=60){finish("lane",score,ghostAt(60),{tl:padTL(tl,score)});return}
+  raf=requestAnimationFrame(frame)};
+ raf=requestAnimationFrame(frame);
+}
+
+/* ---------- Pay Station Panic ---------- */
+const PANIC=[
+ ["Just get the dirt off.",0],["Cheapest one, please.",0],["Basic wash is fine, it's a rental.",0],["Just rinse the salt off, nothing fancy.",0],["First wash in months. Just clean it.",0],
+ ["Cheapest one… but my tires look awful.",1],["Just the $10. Ugh, my tires are so brown.",1],["Something a little nicer than basic.",1],["Want it shiny for date night.",1],["My wheels look grimy.",1],["Selling it this weekend.",1],["Job interview in the morning.",1],["Basic is fine. Can it shine a little?",1],
+ ["Brake dust all over my wheels.",2],["Rain all week. I want protection.",2],["Give me your very best.",2],["Just drove it off the lot!",2],["What's this Graphene thing?",2],
+ ["I'm here every week.",3],["I drive for Uber, it has to be spotless.",3],["Pollen's killing me, I'd come every few days.",3],["Twice a month, usually.",3],["Already paid, but I come every Saturday.",3],["Two kids and a dog. Always dirty.",3],["Every other week, like clockwork.",3]];
+const PANS=[["First LUV","$10 single"],["Lotta LUV","$17 single"],["Bigger wash","$22 or $27"],["Membership","2+ washes a month"]];
+const PWHY=["They just want clean, and they don't wash often.","Tires, wheels or shine: Lotta LUV has Tire Shine, wax and Wheel Cleaner for $7 more.","Brake dust, protection or the best: All the LUV or True LUV.","2+ washes a month = membership. Already paid? Join within 72 hours and we'll refund the single wash."];
+function playPanic(){
+ stopAll();
+ const COLS=["#e8eef7","#ff7aa6","#5b6cff","#2ec4e6","#12a07a","#c0392b","#f5b700","#333a45"];
+ let t=0,score=0,streak=0,mult=1,forgive=has("ceramic")?2:0,hints=has("allluv")?3:0,n=0,cur=null,pat=0,P=0,busy=false,tl=[0],extra=0,deck=[],bonus=0;
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span>Streak <span id="mu">×1.0</span></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  <div class="lane" id="lane" style="min-height:210px"></div>
+  <div class="pkgs">${PANS.map((p,i)=>`<button class="pkg" data-a="${i}">${p[0]}<small>${p[1]}</small></button>`).join("")}</div>
+  ${hints?`<div class="pubtns"><button id="hint">Hint (${hints} left)</button></div>`:""}
+  <div class="fb" id="fb">Read the line, tap the right call. Fast!</div><p class="note">Extra $ over a $10 wash: <strong id="ex">$0</strong></p>`;
+ const btns=[...document.querySelectorAll(".pkg")];
+ const next=()=>{n++;const fam=has("graphene")&&n%5===0;cur={...panicQ(),fam};
+  P=Math.max(2.6,(has("presoak")?5.2:4)-t*.02)+bonus;pat=P;busy=false;btns.forEach(b=>b.className="pkg");
+  $("#lane").innerHTML=`<div class="say">“${esc(cur.l)}”</div><div style="max-width:220px;margin:0 auto">${carSVG(COLS[Math.floor(Math.random()*COLS.length)])}</div>${fam?'<div class="clues"><span style="background:var(--gold);color:#0d1b2a">Rush bonus · 2×</span></div>':""}<div class="pat"><div id="pt" style="width:100%"></div></div>`;
+  if($("#hint"))$("#hint").disabled=!hints};
+ const miss=(msg)=>{busy=true;if(forgive>0){forgive--;msg+=" (streak kept)"}else{streak=0;mult=1}score=Math.max(0,score-20);btns[cur.a].classList.add("right");$("#fb").innerHTML=msg+" <b>"+PANS[cur.a][0]+"</b>: "+PWHY[cur.a];later(next,1700)};
+ const pick=i=>{if(busy||!cur)return;
+  if(i===cur.a){busy=true;streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));const pts=Math.round((100+pat*30)*mult*(cur.fam?2:1));score+=pts;btns[i].classList.add("right");
+   const add=[0,7,12,0][i];extra+=add;$("#ex").textContent="$"+extra;if(has("tire"))bonus=Math.min(3,bonus+.5);
+   $("#fb").innerHTML=`+${pts}! `+(i===1?"That's $7 more than the $10, and the right call.":i===3?"New member!":i===2?"Matched their need.":"Right call. Not everyone needs more.");later(next,550)}
+  else{btns[i].classList.add("wrong");miss("Not quite.")}};
+ btns.forEach((b,i)=>b.onclick=()=>pick(i));
+ if($("#hint"))$("#hint").onclick=()=>{if(!hints||busy)return;hints--;$("#hint").textContent=`Hint (${hints} left)`;btns[cur.a].classList.add("hint");$("#hint").disabled=true};
+ keyH=e=>{if(e.type==="keydown"&&"1234".includes(e.key)&&e.key.length===1)pick(+e.key-1)};addEventListener("keydown",keyH);addEventListener("keyup",keyH);
+ next();
+ every(()=>{t+=.1;const s=Math.floor(t);
+  if(!busy){pat-=.1;const pt=$("#pt");if(pt)pt.style.width=Math.max(0,pat/P*100)+"%";if(pat<=0)miss("They drove off!")}
+  if(s>=tl.length&&s<=60)tl.push(score);
+  $("#ys").textContent=score;$("#gs").textContent=ghostAt(s);$("#mu").textContent="×"+mult.toFixed(1);$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if(t>=60)finish("panic",score,ghostAt(60),{tl:padTL(tl,score)})},100);
+}
+
+/* ---------- Bay Defense ---------- */
+const DIRT=[{k:"bug",n:"Bugs",c:"#1f2a1f",e:"🐞"},{k:"brake",n:"Brake dust",c:"#7a4a1f",e:"🟤"},{k:"film",n:"Road film",c:"#8b95a5",e:"🌫️"},{k:"spot",n:"Standing water",c:"#7fd3ff",e:"💧"}];
+const TOW=[{k:"bug",n:"Bug Remover",s:"BUG",c:"#12a07a"},{k:"brake",n:"Wheel Cleaner",s:"WHEEL",c:"#f5b700"},{k:"film",n:"TPR 100",s:"TPR",c:"#ff3d7f"},{k:"spot",n:"X55 Drying Agent",s:"X55",c:"#2ec4e6"}];
+const WAVES=[["Road trip! Bugs incoming",[6,1,1,1]],["Commuters: brake dust",[1,6,1,1]],["Winter grime: road film",[1,1,6,1]],["Rainy day: standing water",[1,1,1,6]],["Everything at once!",[1,1,1,1]]];
+function playBay(){
+ stopAll();
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span>Suds <b id="su">120</b></span><span id="sh"></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  ${turboBtn()}<div class="prompt" id="pr">Tap a circle to place a product. Each one beats its own kind of dirt.</div>
+  <div class="cv" id="cv"><canvas id="c"></canvas></div>
+  <div class="menu" id="mn"></div>`;
+ const cv=$("#c"),box=$("#cv"),ctx=cv.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1);
+ const W=box.clientWidth,H=Math.max(380,Math.min(innerHeight-(has("graphene")?360:300),560));
+ cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+ const S0=Math.min(W,H)/500,PTS=[[.1,-.05],[.1,.2],[.9,.2],[.9,.45],[.1,.45],[.1,.7],[.9,.7],[.9,.98]].map(([a,b])=>[a*W,b*H]);
+ const SEG=[];let L=0;for(let i=1;i<PTS.length;i++){const l=Math.hypot(PTS[i][0]-PTS[i-1][0],PTS[i][1]-PTS[i-1][1]);SEG.push([L,l,PTS[i-1],PTS[i]]);L+=l}
+ const at=d=>{for(const [s,l,a,b] of SEG){if(d<=s+l){const f=(d-s)/l;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}}return PTS[PTS.length-1]};
+ const SL=[[.3,.08],[.7,.08],[.3,.325],[.7,.325],[.3,.575],[.7,.575],[.5,.86]].map(([a,b])=>({x:a*W,y:b*H,tw:null,cd:0}));
+ const R=Math.min(W,H)*.27,er=Math.max(11,14*S0);
+ let t=0,score=0,suds=120,foes=[],shots=[],spawnT=1,wave=-1,leaks=has("ceramic")?3:0,charge=0,turbo=0,sel=null,pops=[],tl=[0],last=performance.now(),msgT=0;
+ const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
+ const updSh=()=>{$("#sh").textContent=leaks?"Shield ×"+leaks:""};updSh();
+ const msg=(h,d=2.5)=>{$("#pr").innerHTML=h;msgT=d};
+ const menu=()=>{const m=$("#mn");if(sel==null){m.innerHTML="";return}const s=SL[sel],cost=s.tw?20:40;
+  m.innerHTML=`<div class="mut" style="margin-bottom:6px">${s.tw?"Swap for 20 suds:":"Place for 40 suds:"}</div><div class="pkgs" style="margin-top:0">${TOW.map((w,i)=>`<button class="pkg" data-tw="${i}" ${suds<cost||s.tw===w?"disabled":""} style="border-color:${w.c}">${w.n}</button>`).join("")}</div><button class="btn ghost" id="mx" style="margin-top:8px;min-height:40px">Cancel</button>`};
+ $("#mn").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="mx"){sel=null;return menu()}const w=TOW[+b.dataset.tw],s=SL[sel],cost=s.tw?20:40;if(suds<cost)return;suds-=cost;s.tw=w;s.cd=0;sel=null;menu()};
+ cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=1e9;SL.forEach((s,i)=>{const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;b=i}});if(bd<44){sel=b;menu()}};
+ const frame=now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(msgT>0)msgT-=dt;
+  if(turbo>0)turbo-=dt;if(has("graphene")&&turbo<=0)charge=Math.min(1,charge+dt/12);
+  const w=Math.min(4,Math.floor(t/12));if(w!==wave){wave=w;msg(`<b>Wave ${w+1}:</b> ${WAVES[w][0]}`,3)}
+  spawnT-=dt;if(spawnT<=0&&t<58){spawnT=Math.max(.55,1.05-t*.008);const wt=WAVES[wave][1],tot=wt.reduce((a,b)=>a+b),r=Math.random()*tot;let k=0,acc=wt[0];while(r>acc)acc+=wt[++k];
+   const big=Math.random()<Math.min(.3,t*.006);foes.push({d:0,ty:DIRT[k],hp:big?5:3,max:big?5:3,big})}
+  const sp=L/(15-t*.06)*(has("presoak")?.8:1);
+  for(const f of foes){f.d+=sp*dt;[f.x,f.y]=at(f.d);if(f.d>=L&&!f.gone){f.gone=1;
+   if(leaks>0){leaks--;updSh();msg(`Shield blocked ${f.ty.n}. It needed <b>${TOW.find(x=>x.k===f.ty.k).n}</b>.`)}else{score=Math.max(0,score-40);pops.push({x:W*.85,y:H*.92,t:1,txt:"-40",bad:1});msg(`${f.ty.e} ${f.ty.n} got through! Use <b>${TOW.find(x=>x.k===f.ty.k).n}</b>.`)}}}
+  for(const s of SL){if(!s.tw)continue;s.cd-=dt;if(s.cd>0)continue;let tg=null,best=-1;
+   for(const f of foes){if(f.gone||f.hp<=0)continue;if(Math.hypot(f.x-s.x,f.y-s.y)>R)continue;const sc=f.d+(f.ty.k===s.tw.k?1e5:0);if(sc>best){best=sc;tg=f}}
+   if(tg){s.cd=(has("tire")?.38:.55)*(turbo>0?.6:1);shots.push({x:s.x,y:s.y,f:tg,c:s.tw.c,k:s.tw.k})}}
+  for(const b of shots){const dx=b.f.x-b.x,dy=b.f.y-b.y,d=Math.hypot(dx,dy),v=600*S0*dt;if(d<v||b.f.gone){b.done=1;if(!b.f.gone&&b.f.hp>0){const m=b.k===b.f.ty.k||turbo>0;b.f.hp-=m?1:(has("allluv")?.5:.25);
+    if(!m&&!b.f.warned&&msgT<=0){b.f.warned=1;msg(`${TOW.find(x=>x.k===b.k).n} barely touches ${b.f.ty.n}.`,1.8)}
+    if(b.f.hp<=0){const pts=Math.round((b.f.big?35:20)*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;suds+=b.f.big?14:10;pops.push({x:b.f.x,y:b.f.y,t:.8,txt:"+"+pts})}}}else{b.x+=dx/d*v;b.y+=dy/d*v}}
+  shots=shots.filter(b=>!b.done);foes=foes.filter(f=>!f.gone&&f.hp>0);pops.forEach(p=>p.t-=dt);pops=pops.filter(p=>p.t>0);
+  const s=Math.floor(t);if(s>=tl.length&&s<=60)tl.push(score);
+  // draw
+  ctx.fillStyle="#0b1f55";ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="#22396f";ctx.lineWidth=er*2.6;ctx.lineJoin="round";ctx.beginPath();PTS.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
+  ctx.strokeStyle="rgba(46,196,230,.25)";ctx.lineWidth=2;ctx.setLineDash([8,10]);ctx.stroke();ctx.setLineDash([]);
+  const ex=PTS[PTS.length-1];ctx.fillStyle="#ff3d7f";ctx.beginPath();ctx.roundRect(ex[0]-26,ex[1]-16,52,22,8);ctx.fill();ctx.fillStyle="#fff";ctx.font=`700 11px Barlow,sans-serif`;ctx.textAlign="center";ctx.fillText("CUSTOMER",ex[0],ex[1]-1);
+  SL.forEach((s,i)=>{if(s.tw){ctx.fillStyle="rgba(255,255,255,.04)";ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.fill()}
+   ctx.fillStyle=s.tw?s.tw.c:"rgba(255,255,255,.08)";ctx.strokeStyle=sel===i?"#fff":s.tw?"rgba(0,0,0,.3)":"rgba(255,255,255,.4)";ctx.lineWidth=sel===i?4:2;ctx.setLineDash(s.tw?[]:[5,5]);
+   ctx.beginPath();ctx.arc(s.x,s.y,22,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle=s.tw?"#0d1b2a":"rgba(255,255,255,.7)";ctx.font=`800 ${s.tw?12:20}px "Barlow Condensed",sans-serif`;ctx.fillText(s.tw?s.tw.s:"+",s.x,s.y+(s.tw?4:7))});
+  for(const f of foes){const r=er*(f.big?1.3:1);ctx.fillStyle=f.ty.c;ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();
+   ctx.font=`${r*1.1}px sans-serif`;ctx.fillText(f.ty.e,f.x,f.y+r*.38);ctx.fillStyle="#12a07a";ctx.fillRect(f.x-r,f.y-r-7,2*r*Math.max(0,f.hp/f.max),4)}
+  for(const b of shots){ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,5,0,7);ctx.fill()}
+  ctx.font=`800 16px "Barlow Condensed",sans-serif`;for(const p of pops){ctx.globalAlpha=Math.min(1,p.t*2);ctx.fillStyle=p.bad?"#ffb3c7":"#fff";ctx.fillText(p.txt,p.x,p.y-(1-p.t)*24);ctx.globalAlpha=1}
+  $("#ys").textContent=score;$("#gs").textContent=ghostAt(s);$("#su").textContent=suds;$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if(sel!=null){const cost=SL[sel].tw?20:40;document.querySelectorAll("#mn [data-tw]").forEach(b=>b.disabled=suds<cost||SL[sel].tw===TOW[+b.dataset.tw])}
+  if(tb){tb.disabled=charge<1||turbo>0;tb.textContent=turbo>0?"TURBO!":charge>=1?"TURBO":"TURBO "+Math.floor(charge*100)+"%"}
+  if(t>=60){finish("bay",score,ghostAt(60),{tl:padTL(tl,score)});return}
+  raf=requestAnimationFrame(frame)};
+ raf=requestAnimationFrame(frame);
+}
+
+/* ---------- Member Match ---------- */
+function playMatch(){
+ stopAll();
+ let t=0,score=0,cards=[],open=[],lock=false,free=has("ceramic")?3:0,hints=has("allluv")?2:0,charge=0,turbo=0,tl=[0],boards=0,streak=0;
+ app.innerHTML=`<div class="hud"><span id="clk">60s</span><span id="sh"></span></div>
+  <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
+  <div class="pubtns" style="margin-top:0">${hints?`<button id="hint">Hint (${hints})</button>`:""}${has("graphene")?'<button class="turbo" id="tb" disabled>TURBO</button>':""}</div>
+  <div class="mm" id="mm"></div><div class="fb" id="fb">Match each customer to what they need. Pink = customer, blue = answer.</div>`;
+ const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
+ const updSh=()=>{$("#sh").textContent=free?"Free misses ×"+free:""};updSh();
+ const deal=()=>{boards++;const set=matchBoard();
+  cards=pickN(set.flatMap((m,i)=>[{p:i,c:1,txt:m[1]},{p:i,c:0,txt:m[0]}]),12);open=[];
+  $("#mm").innerHTML=cards.map((c,i)=>`<button class="mc ${c.c?"cu":"an"}" data-i="${i}"><span>${esc(c.txt)}</span></button>`).join("");
+  if(has("presoak")){lock=true;document.querySelectorAll(".mc").forEach(b=>b.classList.add("up"));later(()=>{document.querySelectorAll(".mc:not(.done)").forEach(b=>b.classList.remove("up"));lock=false},1500)}};
+ $("#mm").onclick=e=>{const b=e.target.closest(".mc");if(!b||lock||b.classList.contains("up"))return;const i=+b.dataset.i;b.classList.add("up");open.push(i);
+  if(open.length<2)return;const [a,c]=open.map(k=>cards[k]),els=open.map(k=>$(`.mc[data-i="${k}"]`));open=[];
+  if(a.p===c.p&&a.c!==c.c){streak++;const pts=Math.round((100+Math.min(5,streak-1)*10)*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;els.forEach(x=>x.classList.add("done"));
+   const ans=a.c?c.txt:a.txt;$("#fb").innerHTML=`+${pts} · <b>${esc(ans)}</b>`+(ans.startsWith("Lotta")?": tires, wax and wheels for $7 more than the $10.":"");
+   if(document.querySelectorAll(".mc.done").length===12){score+=Math.round(150*(has("lotta")?1.5:1));$("#fb").innerHTML="Board cleared! +bonus. New board…";lock=true;later(()=>{lock=false;deal()},700)}}
+  else{streak=0;if(free>0){free--;updSh()}else score=Math.max(0,score-10);lock=true;els.forEach(x=>x.classList.add("no"));later(()=>{els.forEach(x=>x.classList.remove("up","no"));lock=false},has("tire")?500:1000)}};
+ if($("#hint"))$("#hint").onclick=()=>{if(!hints||lock)return;const left=cards.map((c,i)=>({c,i})).filter(o=>!$(`.mc[data-i="${o.i}"]`).classList.contains("done"));if(!left.length)return;
+  hints--;$("#hint").textContent=`Hint (${hints})`;$("#hint").disabled=!hints;const p=left[0].c.p;left.filter(o=>o.c.p===p).forEach(o=>{const el=$(`.mc[data-i="${o.i}"]`);el.classList.add("hintc");later(()=>el.classList.remove("hintc"),1500)})};
+ deal();
+ every(()=>{t+=.1;const s=Math.floor(t);if(turbo>0)turbo-=.1;if(has("graphene")&&turbo<=0)charge=Math.min(1,charge+.1/12);
+  if(s>=tl.length&&s<=60)tl.push(score);
+  $("#ys").textContent=score;$("#gs").textContent=ghostAt(s);$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
+  if(tb){tb.disabled=charge<1||turbo>0;tb.textContent=turbo>0?"TURBO!":charge>=1?"TURBO":"TURBO "+Math.floor(charge*100)+"%"}
+  if(t>=60)finish("match",score,ghostAt(60),{tl:padTL(tl,score)})},100);
+}
+
+
+/* ---------- events ---------- */
+app.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.g)return pre(b.dataset.g);
+ if(b.dataset.lb){lbGame=b.dataset.lb;return hub()}
+ if(b.dataset.lm){lbMode=b.dataset.lm;return hub()}
+ if(b.dataset.dm){D.mode=b.dataset.dm;sv("arc-demo",D);return hub()}
+ if(b.dataset.bx){D.bonus=b.dataset.bx==="0"?0:(D.bonus||0)+500;sv("arc-demo",D);return hub()}
+ if(b.id==="reset"){S={xp:0,best:{},ghost:{},played:0,wins:0,prizes:S.prizes||{}};saveS();return hub()}
+});
+app.addEventListener("change",e=>{const k=e.target.dataset.pk;if(k){D.set[k]=e.target.checked;sv("arc-demo",D);hub()}});
+if(!DEMO&&!WHO0){app.innerHTML='<div class="card"><h2>Sign in first</h2><p>Start with the <strong>Know Your Wash</strong> quiz. It signs you in, and passing quiz levels unlocks power-ups here.</p><a class="btn pink" style="display:inline-flex;align-items:center;text-decoration:none" href="../wash/">Go to Know Your Wash</a></div>'}else hub();
+}</script>
+</body></html>
