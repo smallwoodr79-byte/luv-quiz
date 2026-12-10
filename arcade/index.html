@@ -102,6 +102,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:8px 4px;bord
 .tb{display:inline-block;font:700 11px/1 Barlow;padding:3px 7px;border-radius:999px;background:var(--pc);color:#0d1b2a;vertical-align:middle}
 .prizepop{border:2px solid var(--pc);background:color-mix(in srgb,var(--pc) 14%,var(--card));border-radius:14px;padding:12px;margin:10px 0}
 @media(max-width:520px){.ptrack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.mu>div{display:grid;gap:8px;align-content:start}
+.mb{min-height:64px;border-radius:12px;border:2px solid var(--line);padding:8px;font:600 14px/1.25 Barlow;text-align:left;color:var(--ink);background:var(--card)}
+.mb.cu{border-left:6px solid var(--pink)}.mb.an{border-left:6px solid var(--blue);font-weight:700}
+.mb.sel{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 14%,var(--card))}.mb.ok{opacity:.35;border-color:var(--ok)}.mb.no{border-color:var(--bad);animation:hit .3s}.mb.hintc{outline:3px solid var(--gold)}
 </style></head><body>
 <div class="top"><a class="home" href="../">← All quizzes</a><h1>LUV <span>Arcade</span></h1><span class="sp"></span></div>
 <div class="wrap" id="app"></div>
@@ -184,8 +188,8 @@ const G={
   pu:{presoak:"Customers wait longer",tire:"Each right answer adds patience (up to +3s)",ceramic:"First 2 misses keep your streak",lotta:"Streak multiplier climbs twice as fast",allluv:"3 hints",graphene:"Every 5th car is a rush bonus worth double"}},
  bay:{n:"Bay Defense",d:"Dirt marches toward the customer. Place the product that beats each kind before it gets through.",col:"#12a07a",
   pu:{presoak:"Dirt moves 20% slower",tire:"Products fire faster",ceramic:"Blocks the first 3 leaks",lotta:"1.5× points",allluv:"Wrong products still do half damage",graphene:"Turbo button: 5 seconds where every product beats every dirt"}},
- match:{n:"Member Match",d:"Flip cards to match each customer to what they need. New boards, new wording every time.",col:"#ff7aa6",
-  pu:{presoak:"Peek at the whole board for 1.5s",tire:"Wrong pairs flip back faster",ceramic:"First 3 misses are free",lotta:"1.5× points",allluv:"2 hints that light up a pair",graphene:"Turbo button: 5 seconds of 2× points"}},
+ match:{n:"Member Match",d:"Tap a customer, then tap what they need. Four pairs a board, all face up. New wording every time.",col:"#ff7aa6",
+  pu:{presoak:"One pair glows at the start of each board",tire:"Double bonus for every board cleared",ceramic:"First 3 misses are free",lotta:"1.5× points",allluv:"2 hints that light up a pair",graphene:"Turbo button: 5 seconds of 2× points"}},
  foam:{n:"Foam Fight",d:"Drive the wash bay and foam down mud-covered cars before they mud you. 60 seconds.",col:"#2ec4e6",
   pu:{presoak:"Mud slows you half as much",tire:"Faster driving",ceramic:"Blocks your first 3 mud hits",lotta:"1.5× points for every clean car",allluv:"Double-barrel foam cannon",graphene:"Turbo button: 5 seconds of rapid fire, 2× points, no hits, gold car"}}
 };
@@ -202,7 +206,7 @@ const icon=g=>({shine:`<svg viewBox="0 0 88 88"><rect width="88" height="88" fil
 
 /* ---------- sample opponents (demo only) ---------- */
 const SAMPLE=[["Jordan M.","Douglasville (GA0106)",.8],["Alexis R.","Cartersville (GA0107)",.55],["Marcus T.","Druid Hills (GA0110)",.9],["Priya K.","Summerville (GA0108)",.4],["Devon W.","Lafayette (GA0109)",.65],["Sam L.","Buford (GA0111)",.6],["Taylor B.","Pooler",.75],["Chris D.","Abercorn",.5],["Morgan F.","Scranton",.35],["Riley P.","Norristown",.7],["Jamie S.","Windsor Forest",.45],["Avery C.","Richmond Hill 1",.85]];
-const sampleScore=(g,sk)=>Math.round(g==="shine"?400+sk*1100:g==="rush"?1200+sk*3800:g==="foam"?600+sk*1600:g==="brawl"?500+sk*1500:g==="lane"?300+sk*1000:g==="panic"?900+sk*2600:g==="bay"?400+sk*900:g==="match"?300+sk*900:150+sk*650);
+const sampleScore=(g,sk)=>Math.round(g==="shine"?400+sk*1100:g==="rush"?1200+sk*3800:g==="foam"?600+sk*1600:g==="brawl"?500+sk*1500:g==="lane"?300+sk*1000:g==="panic"?900+sk*2600:g==="bay"?400+sk*900:g==="match"?700+sk*1600:150+sk*650);
 function sampleGhost(g,fix){
  const [name,store,sk1]=SAMPLE[Math.floor(Math.random()*SAMPLE.length)],sk0=fix??sk1,sk=Math.min(1,Math.max(.15,sk0+rnd(-.12,.12)));
  if(g==="shine")return{name,store,sample:1,ans:Array.from({length:10},()=>{const ok=Math.random()<.45+sk*.5,t=rnd(2,9-sk*5);return{ok,t}})};
@@ -936,31 +940,35 @@ function playBay(){
 /* ---------- Member Match ---------- */
 function playMatch(){
  stopAll();
- let t=0,score=0,cards=[],open=[],lock=false,free=has("ceramic")?3:0,hints=has("allluv")?2:0,charge=0,turbo=0,tl=[0],boards=0,streak=0;
+ let t=0,score=0,L=null,pairs=[],left=[],right=[],done=0,lock=false,free=has("ceramic")?3:0,hints=has("allluv")?2:0,charge=0,turbo=0,tl=[0],streak=0;
  app.innerHTML=`<div class="hud"><span id="clk">60s</span><span id="sh"></span></div>
   <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
   <div class="pubtns" style="margin-top:0">${hints?`<button id="hint">Hint (${hints})</button>`:""}${has("graphene")?'<button class="turbo" id="tb" disabled>TURBO</button>':""}</div>
-  <div class="mm" id="mm"></div><div class="fb" id="fb">Match each customer to what they need. Pink = customer, blue = answer.</div>`;
+  <p class="mut" style="margin:0 0 6px">Tap a customer, then tap what they need.</p>
+  <div class="mu"><div id="mL"></div><div id="mR"></div></div><div class="fb" id="fb"></div>`;
  const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
  const updSh=()=>{$("#sh").textContent=free?"Free misses ×"+free:""};updSh();
- const deal=()=>{boards++;const set=matchBoard();
-  cards=pickN(set.flatMap((m,i)=>[{p:i,c:1,txt:m[1]},{p:i,c:0,txt:m[0]}]),12);open=[];
-  $("#mm").innerHTML=cards.map((c,i)=>`<button class="mc ${c.c?"cu":"an"}" data-i="${i}"><span>${esc(c.txt)}</span></button>`).join("");
-  if(has("presoak")){lock=true;document.querySelectorAll(".mc").forEach(b=>b.classList.add("up"));later(()=>{document.querySelectorAll(".mc:not(.done)").forEach(b=>b.classList.remove("up"));lock=false},1500)}};
- $("#mm").onclick=e=>{const b=e.target.closest(".mc");if(!b||lock||b.classList.contains("up"))return;const i=+b.dataset.i;b.classList.add("up");open.push(i);
-  if(open.length<2)return;const [a,c]=open.map(k=>cards[k]),els=open.map(k=>$(`.mc[data-i="${k}"]`));open=[];
-  if(a.p===c.p&&a.c!==c.c){streak++;const pts=Math.round((100+Math.min(5,streak-1)*10)*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;els.forEach(x=>x.classList.add("done"));
-   const ans=a.c?c.txt:a.txt;$("#fb").innerHTML=`+${pts} · <b>${esc(ans)}</b>`+(ans.startsWith("Lotta")?": tires, wax and wheels for $7 more than the $10.":"");
-   if(document.querySelectorAll(".mc.done").length===12){score+=Math.round(150*(has("lotta")?1.5:1));$("#fb").innerHTML="Board cleared! +bonus. New board…";lock=true;later(()=>{lock=false;deal()},700)}}
-  else{streak=0;if(free>0){free--;updSh()}else score=Math.max(0,score-10);lock=true;els.forEach(x=>x.classList.add("no"));later(()=>{els.forEach(x=>x.classList.remove("up","no"));lock=false},has("tire")?500:1000)}};
- if($("#hint"))$("#hint").onclick=()=>{if(!hints||lock)return;const left=cards.map((c,i)=>({c,i})).filter(o=>!$(`.mc[data-i="${o.i}"]`).classList.contains("done"));if(!left.length)return;
-  hints--;$("#hint").textContent=`Hint (${hints})`;$("#hint").disabled=!hints;const p=left[0].c.p;left.filter(o=>o.c.p===p).forEach(o=>{const el=$(`.mc[data-i="${o.i}"]`);el.classList.add("hintc");later(()=>el.classList.remove("hintc"),1500)})};
+ const deal=()=>{pairs=(m=>[m[0],...pickN(m.slice(1),3)])(matchBoard());done=0;L=null;
+  left=pickN(pairs.map((p,i)=>({i,t:p[1]})),4);right=pickN(pairs.map((p,i)=>({i,t:p[0]})),4);
+  $("#mL").innerHTML=left.map(o=>`<button class="mb cu" data-l="${o.i}">“${esc(o.t)}”</button>`).join("");
+  $("#mR").innerHTML=right.map(o=>`<button class="mb an" data-r="${o.i}">${esc(o.t)}</button>`).join("");
+  if(has("presoak")){const p=left[0].i;const els=[$(`[data-l="${p}"]`),$(`[data-r="${p}"]`)];els.forEach(e=>e.classList.add("hintc"));later(()=>els.forEach(e=>e&&e.classList.remove("hintc")),1500)}};
+ app.onclick=e=>{const b=e.target.closest(".mb");if(!b||lock||b.classList.contains("ok"))return;
+  if(b.dataset.l!=null){document.querySelectorAll("[data-l]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");L=+b.dataset.l;return}
+  if(L==null){$("#fb").textContent="Tap a customer first.";return}
+  const r=+b.dataset.r,lb=$(`[data-l="${L}"]`);
+  if(r===L){streak++;const pts=Math.round((100+Math.min(5,streak-1)*10)*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;[lb,b].forEach(x=>{x.classList.remove("sel");x.classList.add("ok")});done++;L=null;
+   const ans=pairs[r][0];$("#fb").innerHTML=`+${pts} · <b>${esc(ans)}</b>`+(ans.startsWith("Lotta")?": tires, wax and wheels for $7 more than the $10.":"");
+   if(done===4){const bon=Math.round(100*(has("tire")?2:1)*(has("lotta")?1.5:1));score+=bon;$("#fb").innerHTML=`Board cleared! +${bon}`;lock=true;later(()=>{lock=false;deal()},600)}}
+  else{streak=0;if(free>0){free--;updSh()}else score=Math.max(0,score-10);b.classList.add("no");lock=true;later(()=>{b.classList.remove("no");lock=false},450);$("#fb").innerHTML=`Not quite. “${esc(pairs[L][1])}” needs <b>${esc(pairs[L][0])}</b>.`}};
+ if($("#hint"))$("#hint").onclick=e=>{e.stopPropagation();if(!hints||lock)return;const o=left.find(x=>!$(`[data-l="${x.i}"]`).classList.contains("ok"));if(!o)return;hints--;$("#hint").textContent=`Hint (${hints})`;$("#hint").disabled=!hints;
+  [$(`[data-l="${o.i}"]`),$(`[data-r="${o.i}"]`)].forEach(el=>{el.classList.add("hintc");later(()=>el.classList.remove("hintc"),1500)})};
  deal();
  every(()=>{t+=.1;const s=Math.floor(t);if(turbo>0)turbo-=.1;if(has("graphene")&&turbo<=0)charge=Math.min(1,charge+.1/12);
   if(s>=tl.length&&s<=60)tl.push(score);
   $("#ys").textContent=score;$("#gs").textContent=ghostAt(s);$("#clk").textContent=Math.max(0,Math.ceil(60-t))+"s";
   if(tb){tb.disabled=charge<1||turbo>0;tb.textContent=turbo>0?"TURBO!":charge>=1?"TURBO":"TURBO "+Math.floor(charge*100)+"%"}
-  if(t>=60)finish("match",score,ghostAt(60),{tl:padTL(tl,score)})},100);
+  if(t>=60){app.onclick=null;finish("match",score,ghostAt(60),{tl:padTL(tl,score)})}},100);
 }
 
 
