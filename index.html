@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Know Your Wash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly shift lead, plain words, sales-confident
+   IDEA: the car's ride through the tunnel, stage by stage
+   PICTURE: a tunnel track with four stations the car passes through
+   COLOUR and TYPE: tunnel blue ground, white, foam-pink accent; Barlow Condensed + Barlow
+   LAYOUT: title + tunnel track, quiz card, then product cards by stage */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0d1b2a,#e8eef7);--mut:light-dark(#4a5868,#9fb0c4);--blue:#0b4fc4;--deep:light-dark(#0a3a91,#08245c);--pink:#ff3d7f;--card:light-dark(#f3f6fb,#121c2f);--line:light-dark(#d6dee9,#24324a);--ok:#12805c;--bad:#c62839}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+header.band{background:var(--deep);color:#fff}
+h1{font:800 clamp(36px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:800 32px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+h3{font:800 24px/1.1 "Barlow Condensed",sans-serif;margin:28px 0 12px}
+header p{margin:0;max-width:60ch;color:#cfdcf5}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:28px;position:relative}
+.track::before{content:"";position:absolute;left:4%;right:4%;top:38px;height:6px;background:rgba(255,255,255,.25);border-radius:3px}
+.st{position:relative;text-align:center;color:#fff}
+.dot{width:76px;height:76px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font:800 30px "Barlow Condensed";color:#0a3a91;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.st:nth-child(2) .dot{background:var(--pink);color:#fff}
+.st b{display:block;font:800 20px/1.1 "Barlow Condensed"}
+.st span{font-size:14px;color:#cfdcf5}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,32px)}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600;color:var(--mut)}
+.prog{height:6px;background:var(--line);border-radius:3px;margin:10px 0 20px}.prog div{height:100%;background:var(--pink);border-radius:3px;transition:width .3s}
+.q{font:600 22px/1.3 Barlow;margin:0 0 6px}
+.opts{display:grid;gap:10px;margin:16px 0}
+.opt{min-height:48px;text-align:left;font:17px/1.4 Barlow;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.opt:disabled{cursor:default}
+.ex{border-left:4px solid var(--blue);padding:8px 14px;margin:0 0 12px;background:var(--bg);border-radius:0 8px 8px 0}
+.ex strong{display:block}
+.say{border-left:4px solid var(--pink);padding:8px 14px;margin:0 0 16px;background:var(--bg);border-radius:0 8px 8px 0;font-style:italic}
+.say em{font-style:normal;font-weight:600;display:block;color:var(--pink)}
+.fl{display:block;font-weight:600;margin-bottom:12px}.fl input,.fl select{display:block;width:100%;min-height:48px;margin-top:4px;font:16px Barlow;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}body.inq .track,body.inq header p{display:none}body.inq header.band{padding-block:20px}body.inq h1{font-size:clamp(26px,4vw,34px);margin:0}
+.err{color:var(--bad);font-weight:600}.link{background:none;border:0;color:var(--blue);font:600 15px Barlow;text-decoration:underline;cursor:pointer;min-height:44px}.opt.done{border-color:var(--ok)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.row{display:flex;gap:10px;flex-wrap:wrap}.lvl strong{font:800 22px "Barlow Condensed"}
+.btn{min-height:46px;font:600 17px Barlow;border:0;border-radius:10px;padding:10px 22px;background:var(--blue);color:#fff;cursor:pointer}
+.score{font:800 clamp(56px,12vw,96px)/1 "Barlow Condensed";color:var(--pink)}
+.miss{margin:14px 0;padding-left:20px}.miss li{margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.pc b{font:800 21px/1.1 "Barlow Condensed";display:block;margin-bottom:4px}
+.pc p{margin:0 0 8px;font-size:16px}
+.pc q{display:block;font-style:italic;color:var(--mut);font-size:15px;quotes:"“" "”"}
+.lead{color:var(--mut);margin:0 0 8px}
+.safe{margin-top:36px;background:color-mix(in srgb,var(--bad) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));border-radius:12px;padding:16px 18px}
+.safe b{font:800 22px "Barlow Condensed"}.safe ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:600px){.track{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}.track::before{display:none}.dot{width:60px;height:60px;font-size:24px}}
+@media(prefers-reduced-motion:reduce){.prog div{transition:none}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Know your wash: what every product does for the customer</h1>
+<p>Every car rides through four stations. Know what happens at each one and you can explain it to any customer with confidence.</p>
+<div class="track" aria-label="The four stations of the wash">
+ <div class="st"><div class="dot">1</div><b>Loosen</b><span>Break dirt and bugs free</span></div>
+ <div class="st"><div class="dot">2</div><b>Clean</b><span>Foam and scrub it away</span></div>
+ <div class="st"><div class="dot">3</div><b>Shine &amp; protect</b><span>Wax, seal, coat</span></div>
+ <div class="st"><div class="dot">4</div><b>Dry &amp; finish</b><span>Dry, tires, glass, scent</span></div>
+</div></div></header>
+
+<main class="band"><div class="wrap">
+<section class="qcard" id="quiz" aria-live="polite"></section>
+
+<section id="guide" hidden><h2 style="margin-top:48px">Know your products</h2>
+<p class="lead">What it does, and a line you can use with a customer.</p>
+<div id="cards"></div>
+
+<div class="safe"><b>Two safety rules, every shift</b><ul>
+<li>Never mix chemicals. Some of ours fight each other and can splash or heat up.</li>
+<li>The full-strength product in the drums can burn skin and eyes. Gloves and eye protection when you're near it, and leave changeovers to trained staff.</li>
+</ul></div></section>
+</div></main>
+
+<script>{
+const S=[
+ ["1 · Loosen",[
+  ["Presoak HWS","The first thing that hits the car. Breaks down road grime and oily film so everything after it works better.","We start by loosening all the road grime so it rinses right off."],
+  ["TPR 100","Heavy-duty grime cutter for dirty cars and road film.","Got a lot of road film on there? This is made to cut right through it."],
+  ["Bug Remover","Softens dried-on bugs so they slide off instead of being scrubbed.","Bugs on the front end? We soften them up first so they come right off."]]],
+ ["2 · Clean",[
+  ["Cleantech","Strong cleaner for brake dust, rust specks and mineral spots, the stuff soap alone won't lift.","That brown dust on your wheels is brake dust. We have a cleaner made just for that."],
+  ["Lo pHoam","Cleaning foam that clings to the car and pulls dirt off the paint.","That foam holds on to the paint so it has time to lift the dirt."],
+  ["Fusion Prime","Booster that gives the cleaning foam extra power.","We boost the foam so it cleans deeper."],
+  ["Hi Suds Red","Thick, slick soap. Helps the brushes glide over the paint gently.","Lots of suds means the brushes glide, so it's gentle on your paint."],
+  ["Fusion Bath","The colorful foam show. Cleans and gets the car ready for protection.","That's the colored foam. Kids love it, and it's prepping your paint for protection."]]],
+ ["3 · Shine & protect",[
+  ["Carnauba Wax","Adds shine and makes water bead up and roll off.","Carnauba is the classic wax. Great shine, and rain beads right off."],
+  ["Flash Wax Blue","Quick shine wax for a fresh, glossy look.","A quick shine so the car looks fresh when it rolls out."],
+  ["Fusion Seal","Sealant that leaves a protective layer so water and dirt don't stick as easily.","The sealant helps the car stay clean longer between washes."],
+  ["Graphene Xtreme","Top-tier protection coating. Deep gloss and strong water beading.","This is our top protection. Deeper shine and the car stays cleaner longer."],
+  ["Cerabond","Ceramic-style protection that adds gloss and repels water.","Ceramic protection is what detail shops charge big money for. We put it on in the tunnel."]]],
+ ["4 · Dry & finish",[
+  ["X55 Drying Agent","Breaks water into beads so the blowers push it off. Fewer drips and spots.","This helps the blowers get the car dry so you don't drive off with spots."],
+  ["Tire Shine","Makes tires dark and glossy. It's the finishing touch people notice.","Tire shine is the finishing touch. Clean tires make the whole car look new."],
+  ["Glass Cleaner","Streak-free glass for a clearer view.","Clean glass, no streaks, easier to see at night."],
+  ["Infusions Bubblegum","Scent added to the wash so the car smells fresh.","Smell that? That's our bubblegum scent."]]],
+ ["Behind the scenes",[
+  ["Lime Off","Keeps our equipment free of hard-water buildup. Never used on cars.","(Not a customer product. It keeps our equipment working right.)"]]]
+];
+const L={
+beginner:{name:"Beginner",sub:"What each product is and where it goes",qs:[
+ {q:"What's the first product that hits the car in the tunnel?",o:["Presoak","Tire Shine","Carnauba Wax","Drying agent"],e:"Presoak loosens road grime first so every product after it works better.",s:"We start by loosening all the road grime so it rinses right off."},
+ {q:"What are the four stations of the wash, in order?",o:["Loosen, Clean, Shine & protect, Dry & finish","Clean, Dry, Loosen, Shine","Dry, Shine, Clean, Loosen","Shine, Loosen, Dry, Clean"],e:"Loosen the dirt, clean it off, protect the paint, then dry and finish.",s:"We loosen it, clean it, protect it and dry it."},
+ {q:"A customer's front bumper is covered in bugs. What helps?",o:["Bug Remover","Glass Cleaner","Bubblegum scent","Tire Shine"],e:"Bug Remover softens dried bugs so they slide off instead of being scrubbed.",s:"We soften the bugs first so they come right off."},
+ {q:"Which product cuts through heavy road film on really dirty cars?",o:["TPR 100","Flash Wax Blue","Infusions Bubblegum","Glass Cleaner"],e:"TPR 100 is our heavy-duty grime cutter.",s:"Got a lot of road film on there? We have a product made to cut right through it."},
+ {q:"Kids in the back seat are pointing at the colored foam. Which product is that?",o:["Fusion Bath","Lime Off","X55","Presoak"],e:"Fusion Bath is the colorful foam. It cleans and gets the paint ready for protection.",s:"That's our color foam. It's getting your paint ready for the protection coat."},
+ {q:"Why does the wash use lots of thick suds?",o:["So the brushes glide gently over the paint","Only so it looks cool","To dry the car","To add scent"],e:"Hi Suds Red is slick and thick, which helps the brushes glide.",s:"Lots of suds means the brushes glide, so it's gentle on your paint."},
+ {q:"Which station does wax belong to?",o:["Shine & protect","Loosen","Clean","Behind the scenes"],e:"Waxes, sealants and coatings all go on after the car is clean.",s:"Once it's clean, we lock in the shine."},
+ {q:"What does Carnauba Wax do for the car?",o:["Adds shine and makes water bead up","Removes bugs","Cleans the wheels","Adds scent"],e:"Carnauba is the classic wax: great shine and rain beads right off.",s:"Carnauba gives you that classic shine, and rain beads right off."},
+ {q:"What does the drying agent (X55) do?",o:["Turns water into beads so the blowers push it off","Adds scent","Cleans the wheels","Shines the tires"],e:"Beads blow off much easier than a flat sheet of water. That means fewer spots.",s:"It helps the blowers get you dry so you don't drive off with spots."},
+ {q:"What's the finishing touch people notice when the car rolls out?",o:["Shiny black tires","The presoak","The equipment cleaner","The foam color"],e:"Tire Shine makes tires dark and glossy. It makes the whole car look new.",s:"Clean tires make the whole car look brand new."},
+ {q:"What does our Glass Cleaner give the customer?",o:["Streak-free glass and a clearer view","Shiny tires","Bug-free bumper","A fresh smell"],e:"Clean, streak-free glass makes driving easier, especially at night.",s:"Clean glass, no streaks, easier to see at night."},
+ {q:"Why does the car smell like bubblegum after the wash?",o:["Infusions Bubblegum scent is added","It's the wax","It's the tire shine","It's the drying agent"],e:"Infusions Bubblegum is a scent. It doesn't clean, it makes the car smell fresh.",s:"Smell that? That's our bubblegum scent."},
+ {q:"What is Lime Off used for?",o:["Keeping our equipment free of buildup; never on cars","Shining tires","Cleaning bugs","Making foam"],e:"Lime Off is behind the scenes. It keeps our equipment running right.",s:"(Not a customer product.)"},
+ {q:"Is it ever okay to pour one chemical into another?",o:["Never. Chemicals should never be mixed","Yes, if they're the same color","Yes, if a customer asks","Only on slow days"],e:"Some of our products fight each other and can splash or heat up. Never mix.",s:"Safety first. Never mix."},
+ {q:"What should you wear near full-strength product in the drums?",o:["Gloves and eye protection","Nothing special","Just a hat","Sunglasses only"],e:"Full-strength product can burn skin and eyes. Gloves and eye protection every time.",s:"Protect your eyes and hands every time."}
+]},
+moderate:{name:"Moderate",sub:"Talking to customers and answering questions",qs:[
+ {q:"A customer asks about the brown dust on their wheels. What is it?",o:["Brake dust","Old wax","Pollen","Tire rubber"],e:"That's brake dust. Cleantech is built for brake dust, rust specks and mineral spots.",s:"That's brake dust. We have a cleaner made just for that."},
+ {q:"\"It's going to rain this week, why wash?\" Best answer?",o:["\"Our protection makes rain bead off, so dirt doesn't stick as much.\"","\"You're right, come back next week.\"","\"Rain doesn't matter.\"","\"The car will be dirty anyway.\""],e:"Wax, sealant and coatings help water and dirt slide off, so the car stays cleaner in the rain.",s:"That's the best time to get protection on. Rain beads off and takes the dirt with it."},
+ {q:"\"Ceramic? Isn't that a detail-shop thing?\" What's a good answer?",o:["\"It is, and we put ceramic protection on right in the tunnel.\"","\"No, it's just soap.\"","\"I don't know.\"","\"It's only for tires.\""],e:"Cerabond is our ceramic-style protection. It adds gloss and repels water.",s:"Detail shops charge big money for ceramic. You get it in a few minutes, right here."},
+ {q:"A customer wants the best protection we have. Which product do you talk about?",o:["Graphene Xtreme","Hi Suds Red","Presoak","Glass Cleaner"],e:"Graphene Xtreme is our top protection: deepest gloss and strongest water beading.",s:"If you want the best we've got, Graphene gives you the deepest shine and the longest clean."},
+ {q:"\"What's the difference between wax and a sealant?\"",o:["Wax adds shine and beading; sealant leaves a protective layer so dirt doesn't stick as easily","They're exactly the same","Sealant is only for glass","Wax is only for tires"],e:"Both help. Wax is about shine; sealant is about keeping the car cleaner between washes.",s:"Wax makes it pop. Sealant helps it stay clean longer. Together they're the best of both."},
+ {q:"What's the difference between Flash Wax Blue and Graphene Xtreme?",o:["Flash Wax is a quick shine; Graphene is our top-tier protection","Flash Wax cleans bugs","Graphene is a scent","No difference"],e:"Flash Wax gives a fresh look. Graphene gives deeper gloss and longer-lasting protection.",s:"Flash Wax gets you a quick shine. Graphene is the full treatment."},
+ {q:"\"I always get water spots when I wash at home.\" What do you tell them?",o:["\"Our drying agent and blowers get the water off so it doesn't spot.\"","\"That's normal, nothing helps.\"","\"Use more soap.\"","\"Don't wash your car.\""],e:"X55 turns the water into beads and the blowers push them off. Less water left means fewer spots.",s:"We dry it for you. Our drying agent beads the water and the blowers take it off."},
+ {q:"\"Won't the brushes scratch my car?\" Best answer?",o:["\"We use thick, slick suds so the brushes glide gently over the paint.\"","\"Probably, but it's cheap.\"","\"We don't use soap.\"","\"Only on dark cars.\""],e:"Hi Suds and our foams keep the surface slick so the brushes glide.",s:"That's why we use so much foam. It keeps everything slick so the brushes glide."},
+ {q:"A customer just got back from a road trip, bugs everywhere. What do you mention?",o:["Bug Remover softens them, and protection helps the next batch come off easier","Just glass cleaner","Bubblegum scent","Nothing, bugs can't be removed"],e:"Bug Remover handles today. A protection coat helps bugs and dirt release easier next time.",s:"We'll get these off, and with protection on, the next ones come off a lot easier."},
+ {q:"\"My tires always look dull and brown.\" What helps?",o:["Tire Shine","Lime Off","Presoak only","Glass Cleaner"],e:"Tire Shine makes tires dark and glossy.",s:"Tire shine fixes that. Dark, glossy tires make the whole car look new."},
+ {q:"What does Fusion Prime do?",o:["Boosts the cleaning foam so it cleans deeper","Adds scent","Dries the car","Shines the tires"],e:"Fusion Prime gives the cleaning foam extra power.",s:"We boost the foam so it cleans deeper."},
+ {q:"\"If I get protection, why wash so often?\"",o:["Sun, rain and road grime wear it down; regular washes keep it topped up","You don't need to wash again","Protection lasts forever","Washing removes all protection"],e:"Protection wears over time. Coming back often keeps it working. That's why membership makes sense.",s:"Protection wears down with weather. Wash often and it stays topped up. That's what membership is for."},
+ {q:"What's the best way to explain the whole wash in one sentence?",o:["\"We loosen the dirt, clean it off, protect the paint and dry it.\"","\"It's just soap and water.\"","\"The machine does stuff.\"","\"I'm not sure.\""],e:"Four stations: Loosen, Clean, Shine & protect, Dry & finish.",s:"We loosen it, clean it, protect it and dry it."},
+ {q:"A customer asks, \"What's that pink and blue foam for?\" Best answer?",o:["\"That's our color foam. It cleans and preps your paint for protection.\"","\"It's just for looks.\"","\"It's a drying agent.\"","\"It's tire shine.\""],e:"Fusion Bath cleans and preps the surface for the protection that comes next.",s:"It's doing real work. It's prepping your paint for the protection coat."},
+ {q:"How do you make an upgrade suggestion without being pushy?",o:["Ask what bugs them about their car, then match a product to it","Tell them the basic wash is bad","Repeat the price three times","Don't talk about upgrades"],e:"Bugs, dull tires, water spots, rain coming? Each one has a product that solves it.",s:"What bothers you most about your car? ... We've got something that handles exactly that."}
+]},
+advanced:{name:"Advanced",sub:"Why it works, plus safety and SDS basics",qs:[
+ {q:"Water sits at 7 on the pH scale. Our presoak sits around 13. What does a high number mean?",o:["It's a strong cleaner that breaks down grease and oil","It's an acid","It's a wax","It's plain water"],e:"High pH (alkaline) products break down grease, oil and road film.",s:"Our presoak is built to break down the oily grime that soap alone can't."},
+ {q:"Each step on the pH scale is 10 times stronger. About how much stronger than water is a pH 13 presoak?",o:["About a million times","About 6 times","About 2 times","About 60 times"],e:"From 7 to 13 is six steps: 10×10×10×10×10×10 = one million.",s:"(Good to know: that's why it's diluted and handled carefully.)"},
+ {q:"Why does the wash hit the car with a strong cleaner first and an acid cleaner after?",o:["Each removes a different kind of dirt, and the acid balances out the first cleaner","To change foam colors","Because one is cheaper","It makes the car dry faster"],e:"The high-pH cleaner removes grease and bugs. The low-pH cleaner removes minerals and brake dust and leaves the surface ready for protection.",s:"Two kinds of dirt, two kinds of cleaner. That's why it comes out so clean."},
+ {q:"What kind of dirt is an acid cleaner like Cleantech best at?",o:["Minerals, rust specks and brake dust","Grease and oil","Dried bugs","Tree sap"],e:"Acids dissolve mineral and metal deposits, like the iron in brake dust.",s:"That's how we get the brake dust off your wheels."},
+ {q:"How does soap and foam actually lift dirt off the car?",o:["One end of the soap grabs dirt, the other end grabs water, so the rinse carries it off","It scrubs like sandpaper","It evaporates with the dirt","It dyes the dirt"],e:"Soap molecules hook dirt on one side and water on the other. The rinse washes both away.",s:"The foam grabs the dirt and the rinse takes it away."},
+ {q:"Presoak and TPR 100 include an ingredient (EDTA) that grabs hard-water minerals. Why?",o:["So the soap works better and the car spots less","To add color","To add scent","To shine the tires"],e:"Hard-water minerals fight soap and leave spots. EDTA locks them up.",s:"We treat for hard water so you don't drive off with spots."},
+ {q:"Why does Carnauba Wax stick to the paint?",o:["Its ingredients are positively charged and are attracted to the car's surface, like a magnet","It's glue","It freezes on","It's heated on"],e:"Wax ingredients carry a positive charge. A washed car surface carries a negative one, so they cling.",s:"The wax is made to bond to the paint, so it stays put."},
+ {q:"Why does turning water into beads help the car dry?",o:["Beads roll and blow off easily; a flat sheet of water clings","Beads evaporate instantly","Beads are warmer","It doesn't help"],e:"A flat film of water hangs on. Beads let the blowers push it right off.",s:"That's why the car comes out dry, not streaky."},
+ {q:"Why must acid products like Lime Off never touch presoak?",o:["Acid and strong cleaner react, with heat and splashing","They'd change color","They'd smell bad","It's fine to mix them"],e:"The Lime Off safety sheet lists strong bases (like presoak) as things it must never mix with.",s:"Safety first. Never mix."},
+ {q:"Which of our products carry the word \"Danger\" because they can burn skin and eyes?",o:["The acid products: Lo pHoam, Fusion Bath, Fusion Prime, Lime Off, Cleantech","Flash Wax Blue","Glass Cleaner","None of them"],e:"\"Danger\" is the stronger warning word. The acid products all carry it at full strength.",s:"Gloves and eye protection around the drums, every time."},
+ {q:"What does SDS stand for?",o:["Safety Data Sheet","Soap Dilution Standard","Store Daily Summary","Shine Delivery System"],e:"Every chemical has a Safety Data Sheet. It tells you what's in it and what to do if something goes wrong.",s:"Know where our SDS binder is."},
+ {q:"Which SDS section lists what's in the product?",o:["Section 3","Section 1","Section 9","Section 14"],e:"Section 3 is the ingredient list. Section 1 names the product.",s:"(Section 3 = ingredients.)"},
+ {q:"Someone gets chemical in their eye. Which SDS section tells you what to do?",o:["Section 4: First aid","Section 3","Section 9","Section 14"],e:"Section 4 is first aid. Flush with water and get help right away.",s:"(Section 4 = first aid.)"},
+ {q:"Hi Suds Red contains a small amount of a preservative. What's it for?",o:["Keeps bacteria from spoiling the product in the drum","Makes suds","Adds scent","Shines tires"],e:"Like food, soap can spoil. The preservative keeps it fresh.",s:"(Behind-the-scenes fact.)"},
+ {q:"\"Your chemicals are going to hurt my paint.\" Best answer?",o:["\"They're made for cars and our system mixes them to the right strength.\"","\"Maybe, we're not sure.\"","\"Only on old cars.\"","\"Don't worry about it.\""],e:"Our products are automotive care products, and the equipment dilutes them before they touch the car.",s:"Everything we use is made for cars, and our system mixes it to the right strength."}
+]}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("cards").innerHTML=S.map(([h,list])=>`<h3>${esc(h)}</h3><div class="grid">${list.map(p=>`<div class="pc"><b>${esc(p[0])}</b><p>${esc(p[1])}</p><q>${esc(p[2])}</q></div>`).join("")}</div>`).join("");
+
+let order=[],i=0,score=0,miss=[],opts=[],lv=null,QS=[];
+const TOPIC="luv-quiz-7b68ddbf2947",PASS=13,LV=["beginner","moderate","advanced"];
+// Add full names per store to show a name dropdown instead of typing, e.g. "Buford (GA0111)":["Cam Smith","Cari Jones"]
+const ROSTER={};
+const STORES=["Buford (GA0111)","Cartersville (GA0107)","Douglasville (GA0106)","Druid Hills (GA0110)","Lafayette (GA0109)","Summerville (GA0108)"];
+const shuffle=a=>{a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a};
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let who=ld("kyw-who",null);
+const pkey=()=>"kyw-p:"+who.name.toLowerCase().replace(/[^a-z]/g,"")+"|"+who.store;
+let P0=null;const prog=()=>P0||(P0=ld(pkey(),{best:{},passed:{},cur:null}));
+const save=()=>sv(pkey(),prog());
+const open=k=>{const n=LV.indexOf(k);return n===0||!!prog().passed[LV[n-1]]};
+function pick(){
+ lv=null;document.body.classList.remove("inq");$("guide").hidden=true;
+ if(!who){$("quiz").innerHTML=`<p class="q">Sign in</p><p class="lead">Pick your store, then your name. This saves your progress on this device.</p><label class="fl">Your store<select id="sto"><option value="">Choose your store</option>${STORES.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label><div id="nmbox"></div><p id="err" class="err" hidden></p><button class="btn" id="go">Continue</button>`;
+  $("sto").onchange=nameBox;nameBox();return}
+ const p=prog(),c=p.cur;
+ $("quiz").innerHTML=`<div class="top"><span>Hi, ${esc(who.name.split(" ")[0])} · ${esc(who.store)}</span><button class="link" id="out">Not you?</button></div>
+ ${c?`<button class="btn" id="resume" style="margin:14px 0">Resume ${esc(L[c.lv].name)}, question ${c.i+1} of ${L[c.lv].qs.length}</button>`:""}
+ <p class="q" style="margin-top:12px">Your levels</p><p class="lead">Score ${PASS} out of 15 to unlock the next level.</p>
+ <div class="opts">${LV.map((k,n)=>{const v=L[k],ok=open(k),b=p.best[k],ps=p.passed[k];return `<button class="opt lvl${ps?" done":""}" data-lv="${k}"${ok?"":" disabled"}><strong>${ps?"✓ ":ok?"":"🔒 "}${v.name}</strong>${b!=null?` · best ${b}/15`:""}<br><span class="lead">${ok?v.sub:`Pass ${L[LV[n-1]].name} to unlock`}</span></button>`}).join("")}</div>
+ <button class="btn ghost" id="study">Study the products first</button>`;
+}
+function nameBox(){const r=ROSTER[$("sto").value]||[];$("nmbox").innerHTML=r.length?`<label class="fl">Your name<select id="rn"><option value="">Choose your name</option>${r.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label>`:`<div class="two"><label class="fl">First name<input id="fn" autocomplete="given-name" autocapitalize="words"></label><label class="fl">Last name<input id="ln" autocomplete="family-name" autocapitalize="words"></label></div>`}
+const tidy=x=>x.trim().toLowerCase().replace(/\s+/g," ").replace(/(^|[\s'-])\S/g,c=>c.toUpperCase());
+function signin(){
+ const st=$("sto").value,err=m=>{$("err").textContent=m;$("err").hidden=false};
+ if(!st)return err("Pick your store first.");
+ let n;if($("rn")){n=$("rn").value;if(!n)return err("Pick your name.")}
+ else{const f=tidy($("fn").value),l=tidy($("ln").value);if(!f||!l)return err("Enter your first and last name.");n=f+" "+l}
+ $("quiz").innerHTML=`<p class="q">Is this you?</p><p style="font:800 32px/1.1 'Barlow Condensed'">${esc(n)}</p><p class="lead">${esc(st)}</p><p class="lead">Your progress is saved under this exact name, so check the spelling.</p><div class="row"><button class="btn" id="yes">Yes, that's me</button><button class="btn ghost" id="redo">Fix it</button></div>`;
+ pend={name:n,store:st};
+}
+let pend=null;
+function confirmMe(){who=pend;sv("kyw-who",who);P0=null;pick()}
+function start(k){if(!open(k))return;lv=k;QS=L[k].qs;order=shuffle(QS.map((_,n)=>n));i=0;score=0;miss=[];keep();show()}
+function keep(){prog().cur=lv?{lv,order,i,score,miss}:null;save()}
+function resume(){const c=prog().cur;lv=c.lv;QS=L[lv].qs;order=c.order;i=c.i;score=c.score;miss=c.miss;show()}
+function show(){
+ document.body.classList.add("inq");$("guide").hidden=true;
+ const q=QS[order[i]];opts=shuffle(q.o.map((t,n)=>({t,right:n===0})));
+ $("quiz").innerHTML=`<div class="top"><span>${L[lv].name} · Question ${i+1} of ${QS.length}</span><span>Score ${score}</span></div><div class="prog"><div style="width:${i/QS.length*100}%"></div></div>
+ <p class="q">${esc(q.q)}</p><div class="opts">${opts.map((o,n)=>`<button class="opt" data-n="${n}">${esc(o.t)}</button>`).join("")}</div><div id="fb"></div>`;
+}
+function answer(n){
+ const q=QS[order[i]],ok=opts[n].right;
+ document.querySelectorAll(".opt").forEach((b,m)=>{b.disabled=true;if(opts[m].right)b.classList.add("right");else if(m===n)b.classList.add("wrong")});
+ if(ok)score++;else miss.push(order[i]);
+ i++;keep();i--;
+ $("fb").innerHTML=`<div class="ex"><strong>${ok?"Nice!":"Not quite."}</strong>${esc(q.e)}</div><div class="say"><em>Try saying</em>${esc(q.s)}</div><button class="btn" id="next">${i+1<QS.length?"Next question":"See results"}</button>`;
+ $("next").focus();
+}
+function done(){
+ const pct=Math.round(score/QS.length*100),p=prog(),passed=score>=PASS,first=passed&&!p.passed[lv],nx=LV[LV.indexOf(lv)+1];
+ p.best[lv]=Math.max(p.best[lv]??0,score);if(passed)p.passed[lv]=true;p.cur=null;save();
+ const missed=miss.map(n=>QS[n]);
+ $("quiz").innerHTML=`<div class="top"><span>${L[lv].name} finished</span></div><div class="score">${score}/${QS.length}</div>
+ <p class="q">${passed?(nx?(first?`Passed! ${L[nx].name} is unlocked.`:"Passed again. Nice work."):"Advanced passed. You know your wash. Go sell it."):`You need ${PASS} to pass. Check the ones below and go again.`}</p>
+ ${missed.length?`<p><strong>Review these:</strong></p><ul class="miss">${missed.map(q=>`<li><strong>${esc(q.q)}</strong><br>${esc(q.o[0])}</li>`).join("")}</ul>`:""}
+ <p id="sent" class="lead">Sending your score…</p><div class="row">${passed&&nx?`<button class="btn lvl" data-lv="${nx}">Start ${L[nx].name}</button>`:""}<button class="btn${passed&&nx?" ghost":""}" id="again">Take it again</button><button class="btn ghost" id="levels">My levels</button></div>`;
+ reveal();send(pct,passed,missed,nx);
+}
+function send(pct,passed,missed,nx){
+ const lines=[`${who.name} (${who.store})`,`${L[lv].name}: ${score}/${QS.length} (${pct}%) ${passed?"PASSED":"not passed"}${passed&&nx?" · "+L[nx].name+" unlocked":""}`];
+ if(missed.length)lines.push("Missed:",...missed.map(q=>"- "+q.q));
+ const fail="Couldn't send your score. Screenshot this and show your manager.";
+ fetch("https://ntfy.sh/"+TOPIC,{method:"POST",body:lines.join("\n"),headers:{"Title":`Quiz: ${who.name} ${score}/${QS.length} ${L[lv].name}${passed?" PASSED":""}`,"Tags":passed?"trophy":"car"}})
+  .then(r=>msg(r.ok?"Your score was sent to your manager.":fail)).catch(()=>msg(fail));
+ const msg=t=>{const e=$("sent");if(e)e.textContent=t};
+}
+$("quiz").addEventListener("click",ev=>{
+ const t=ev.target.closest("button");if(!t||t.disabled)return;
+ if(t.classList.contains("opt")&&t.dataset.n!=null){answer(+t.dataset.n);return}
+ if(t.classList.contains("lvl")){start(t.dataset.lv);return}
+ ({go:signin,yes:confirmMe,redo:()=>{who=null;pick()},next:()=>{i++;i<QS.length?show():done()},again:()=>start(lv),levels:pick,resume,
+   out:()=>{who=null;P0=null;localStorage.removeItem("kyw-who");pick()},
+   study:()=>{reveal();$("guide").scrollIntoView({behavior:"smooth"})}}[t.id]||(()=>{}))();
+});
+function reveal(){$("guide").hidden=false}
+pick();
+}</script>
+</body></html>
