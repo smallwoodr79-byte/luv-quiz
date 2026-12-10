@@ -26,6 +26,7 @@ header p{margin:0;max-width:60ch;color:#cfdcf5}
 .st:nth-child(2) .dot{background:var(--pink);color:#fff}
 .st b{display:block;font:800 20px/1.1 "Barlow Condensed"}
 .st span{font-size:14px;color:#cfdcf5}
+.home{display:inline-block;color:#cfdcf5;font-weight:600;text-decoration:none;min-height:44px;line-height:44px;margin:-10px 0 4px}.home:hover{color:#fff;text-decoration:underline}
 .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,32px)}
 .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600;color:var(--mut)}
 .prog{height:6px;background:var(--line);border-radius:3px;margin:10px 0 20px}.prog div{height:100%;background:var(--pink);border-radius:3px;transition:width .3s}
@@ -58,7 +59,7 @@ header p{margin:0;max-width:60ch;color:#cfdcf5}
 @media(max-width:600px){.track{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}.track::before{display:none}.dot{width:60px;height:60px;font-size:24px}}
 @media(prefers-reduced-motion:reduce){.prog div{transition:none}}
 </style></head><body>
-<header class="band"><div class="wrap">
+<header class="band"><div class="wrap"><a class="home" href="../">← All quizzes</a>
 <h1>Know your wash: what every product does for the customer</h1>
 <p>Every car rides through four stations. Know what happens at each one and you can explain it to any customer with confidence.</p>
 <div class="track" aria-label="The four stations of the wash">
@@ -223,7 +224,7 @@ function done(){
  $("quiz").innerHTML=`<div class="top"><span>${L[lv].name} finished</span></div><div class="score">${score}/${QS.length}</div>
  <p class="q">${passed?(nx?(first?`Passed! ${L[nx].name} is unlocked.`:"Passed again. Nice work."):"Advanced passed. You know your wash. Go sell it."):`You need ${PASS} to pass. Check the ones below and go again.`}</p>
  ${missed.length?`<p><strong>Review these:</strong></p><ul class="miss">${missed.map(q=>`<li><strong>${esc(q.q)}</strong><br>${esc(q.o[0])}</li>`).join("")}</ul>`:""}
- <p id="sent" class="lead">Sending your score…</p><div class="row">${passed&&nx?`<button class="btn lvl" data-lv="${nx}">Start ${L[nx].name}</button>`:""}<button class="btn${passed&&nx?" ghost":""}" id="again">Take it again</button><button class="btn ghost" id="levels">My levels</button></div>`;
+ <p id="sent" class="lead">Sending your score…</p><div class="row">${passed&&nx?`<button class="btn lvl" data-lv="${nx}">Start ${L[nx].name}</button>`:""}<button class="btn${passed&&nx?" ghost":""}" id="again">Take it again</button><button class="btn ghost" id="levels">My levels</button><a class="btn ghost" href="../" style="text-decoration:none;display:inline-flex;align-items:center">All quizzes</a></div>`;
  reveal();send(pct,passed,missed,nx);
 }
 function send(pct,passed,missed,nx){
