@@ -689,9 +689,9 @@ function laneQ(){
 /* Pay Station lines */
 function panicQ(){
  const r=Math.random();
- if(r<.15){const x=one(PANIC);return{l:x[0],a:x[0].startsWith("Brake dust")?[1,2]:[x[1]]}}
- const tier=Math.floor(Math.random()*4),k=Math.floor(Math.random()*NEED[tier].length),need=NEED[tier][k],a=[...new Set(ACC[tier][k].map(i=>[0,1,2,2][i]))];
- if(r<.5)return{l:one(OFTEN[1])+" "+need,a:[3]};
+ if(r<.15){const x=one(PANIC);return{l:x[0],a:x[1]}}
+ const tier=Math.floor(Math.random()*4),k=Math.floor(Math.random()*NEED[tier].length),need=NEED[tier][k],a=ACC[tier][k];
+ if(r<.5)return{l:one(OFTEN[1])+" "+need,a:[4]};
  if(r<.65)return{l:one(OFTEN[0])+" "+need,a};
  return{l:need,a};
 }
@@ -830,12 +830,12 @@ function playLane(){
 
 /* ---------- Pay Station Panic ---------- */
 const PANIC=[
- ["Just get the dirt off.",0],["Cheapest one, please.",0],["Basic wash is fine, it's a rental.",0],["Just rinse the salt off, nothing fancy.",0],["First wash in months. Just clean it.",0],
- ["Cheapest one… but my tires look awful.",1],["Just the $10. Ugh, my tires are so brown.",1],["Something a little nicer than basic.",1],["Want it shiny for date night.",1],["My wheels look grimy.",1],["Selling it this weekend.",1],["Job interview in the morning.",1],["Basic is fine. Can it shine a little?",1],
- ["Brake dust all over my wheels.",2],["Rain all week. I want protection.",2],["Give me your very best.",2],["Just drove it off the lot!",2],["What's this Graphene thing?",2],
- ["I'm here every week.",3],["I drive for Uber, it has to be spotless.",3],["Pollen's killing me, I'd come every few days.",3],["Twice a month, usually.",3],["Already paid, but I come every Saturday.",3],["Two kids and a dog. Always dirty.",3],["Every other week, like clockwork.",3]];
-const PANS=[["First LUV","$10 single"],["Lotta LUV","$17 single"],["Bigger wash","$22 or $27"],["Membership","2+ washes a month"]];
-const PWHY=["They just want clean, and they don't wash often.","Tires, wheels or shine: Lotta LUV has Tire Shine, wax and Wheel Cleaner for $7 more.","Brake dust, protection or the best: All the LUV or True LUV.","2+ washes a month = membership. Already paid? Join within 72 hours and we'll refund the single wash."];
+ ["Just get the dirt off.",[0]],["Cheapest one, please.",[0]],["Basic wash is fine, it's a rental.",[0]],["Just rinse the salt off, nothing fancy.",[0]],["First wash in months. Just clean it.",[0]],
+ ["Cheapest one… but my tires look awful.",[1,2,3]],["Just the $10. Ugh, my tires are so brown.",[1,2,3]],["Something a little nicer than basic.",[1,2,3]],["Want it shiny for date night.",[1,2,3]],["My wheels look grimy.",[1,2,3]],["Selling it this weekend.",[1,2,3]],["Job interview in the morning.",[1,2,3]],["Basic is fine. Can it shine a little?",[1,2,3]],
+ ["Brake dust all over my wheels.",[1,2,3]],["Rain all week. I want protection.",[2,3]],["Give me your very best.",[3]],["Just drove it off the lot!",[2,3]],["What's this Graphene thing?",[3]],
+ ["I'm here every week.",[4]],["I drive for Uber, it has to be spotless.",[4]],["Pollen's killing me, I'd come every few days.",[4]],["Twice a month, usually.",[4]],["Already paid, but I come every Saturday.",[4]],["Two kids and a dog. Always dirty.",[4]],["Every other week, like clockwork.",[4]]];
+const PANS=[["First LUV","$10 · just clean"],["Lotta LUV","$17 · tires, wax, wheels"],["All the LUV","$22 · ceramic"],["True LUV","$27 · Graphene, our best"],["Membership","Washes 2+ times a month"]];
+const PWHY=["They just want clean, and they don't wash often.","Tires, wheels or shine: Lotta LUV and up has Tire Shine, wax and Wheel Cleaner. Lotta is $7 more than the $10.","Protection: All the LUV (ceramic) or True LUV (Graphene).","Our best, or Graphene: that's True LUV.","2+ washes a month = membership. Already paid? Join within 72 hours and we'll refund the single wash."];
 function playPanic(){
  stopAll();
  const COLS=["#e8eef7","#ff7aa6","#5b6cff","#2ec4e6","#12a07a","#c0392b","#f5b700","#333a45"];
@@ -843,7 +843,7 @@ function playPanic(){
  app.innerHTML=`<div class="hud"><span id="clk">60s</span><span>Streak <span id="mu">×1.0</span></span></div>
   <div class="vs"><div>You<b id="ys">0</b></div><div class="gh">${esc(ghost.name)}<b id="gs">0</b></div></div>
   <div class="lane" id="lane" style="min-height:210px"></div>
-  <div class="pkgs">${PANS.map((p,i)=>`<button class="pkg" data-a="${i}">${p[0]}<small>${p[1]}</small></button>`).join("")}</div>
+  <div class="pkgs">${PANS.map((p,i)=>`<button class="pkg" data-a="${i}"${i===4?' style="grid-column:1/-1"':""}>${p[0]}<small>${p[1]}</small></button>`).join("")}</div>
   ${hints?`<div class="pubtns"><button id="hint">Hint (${hints} left)</button></div>`:""}
   <div class="fb" id="fb">Read the line, tap the right call. Fast!</div><p class="note">Extra $ over a $10 wash: <strong id="ex">$0</strong></p>`;
  const btns=[...document.querySelectorAll(".pkg")];
@@ -854,12 +854,12 @@ function playPanic(){
  const miss=(msg)=>{busy=true;if(forgive>0){forgive--;msg+=" (streak kept)"}else{streak=0;mult=1}score=Math.max(0,score-20);cur.a.forEach(j=>btns[j].classList.add("right"));$("#fb").innerHTML=msg+" <b>"+cur.a.map(j=>PANS[j][0]).join(" or ")+"</b>: "+PWHY[cur.a[0]];later(next,1700)};
  const pick=i=>{if(busy||!cur)return;
   if(cur.a.includes(i)){busy=true;streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));const pts=Math.round((100+pat*30)*mult*(cur.fam?2:1));score+=pts;btns[i].classList.add("right");
-   const add=[0,7,12,0][i];extra+=add;$("#ex").textContent="$"+extra;if(has("tire"))bonus=Math.min(3,bonus+.5);
-   $("#fb").innerHTML=`+${pts}! `+(i===1?"That's $7 more than the $10, and the right call.":i===3?"New member!":i===2?"Matched their need.":"Right call. Not everyone needs more.");later(next,550)}
+   const add=[0,7,12,17,0][i];extra+=add;$("#ex").textContent="$"+extra;if(has("tire"))bonus=Math.min(3,bonus+.5);
+   $("#fb").innerHTML=`+${pts}! `+(i===1?"That's $7 more than the $10, and the right call.":i===4?"New member!":i>=2?"Matched their need.":"Right call. Not everyone needs more.");later(next,550)}
   else{btns[i].classList.add("wrong");miss("Not quite.")}};
  btns.forEach((b,i)=>b.onclick=()=>pick(i));
  if($("#hint"))$("#hint").onclick=()=>{if(!hints||busy)return;hints--;$("#hint").textContent=`Hint (${hints} left)`;cur.a.forEach(j=>btns[j].classList.add("hint"));$("#hint").disabled=true};
- keyH=e=>{if(e.type==="keydown"&&"1234".includes(e.key)&&e.key.length===1)pick(+e.key-1)};addEventListener("keydown",keyH);addEventListener("keyup",keyH);
+ keyH=e=>{if(e.type==="keydown"&&"12345".includes(e.key)&&e.key.length===1)pick(+e.key-1)};addEventListener("keydown",keyH);addEventListener("keyup",keyH);
  next();
  every(()=>{t+=.1;const s=Math.floor(t);
   if(!busy){pat-=.1;const pt=$("#pt");if(pt)pt.style.width=Math.max(0,pat/P*100)+"%";if(pat<=0)miss("They drove off!")}
