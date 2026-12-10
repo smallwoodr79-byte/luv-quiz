@@ -699,6 +699,43 @@ function panicQ(){
  if(r<.65)return{l:one(OFTEN[0])+" "+need,a};
  return{l:need,a};
 }
+/* Member Match: varied boards */
+const MPOOL=[
+ {g:"lotta",a:"Lotta LUV · $17",c:["Cheapest wash with Tire Shine","Cheapest wash with carnauba wax","Cheapest step up from the $10","Cheapest wash with Wheel Cleaner"]},
+ {g:"lotta",a:"$7",c:["Lotta LUV single vs First LUV single","How much more the $17 is than the $10","Lotta vs First LUV membership, per month"]},
+ {g:"lotta",a:"$29.99 a month",c:["Lotta LUV membership","Unlimited Lotta LUV washes"]},
+ {g:"pkg",a:"First LUV · $10",c:["Just wants it clean, once a month","“What's your cheapest wash?”","“Nothing fancy, just clean.”"]},
+ {g:"pkg",a:"All the LUV · $22",c:["Cheapest wash with Ceramic Extreme","Cheapest wash with 2X Wheel Cleaner"]},
+ {g:"pkg",a:"True LUV · $27",c:["The only wash with Graphene","“Give me your very best.”","Our top package"]},
+ {g:"price",a:"$22.99 a month",c:["First LUV membership","Our entry-level membership"]},
+ {g:"price",a:"$36.99 a month",c:["All the LUV membership"]},
+ {g:"price",a:"$41.99 a month",c:["True LUV membership","Our top membership"]},
+ {g:"plan",a:"Membership",c:["“I'm here every week.”","“I drive for Uber.”","“Two kids and a dog. Always dirty.”","“Maybe twice a month.”","“It gets dirty every day on my commute.”"]},
+ {g:"plan",a:"Single wash",c:["“I only wash it once a month.”","“Just passing through town.”","“It's a rental, returning it tomorrow.”","“First wash since summer.”"]},
+ {g:"close",a:"Join in 72 hrs: we refund today's wash",c:["Already paid for a single, now wants to join","“I just paid. Why join now?”"]},
+ {g:"sales",a:"“How often do you wash it?”",c:["Best first question to ask","How to tell single wash vs membership"]},
+ {g:"sales",a:"Family Plan",c:["“My wife has a car too.”","Add another household car to a membership"]},
+ {g:"sales",a:"Stay quiet and let them answer",c:["You asked for the sale. They're thinking.","After “Want me to set that up today?”"]},
+ {g:"sales",a:"Thank them and give a great wash",c:["They said no to the upgrade","Customer turns down the step-up"]},
+ {g:"sales",a:"Find out from your lead",c:["Customer asks something you don't know"]},
+ {g:"safety",a:"Gloves and eye protection",c:["What to wear near full-strength chemicals"]},
+ {g:"safety",a:"Never mix chemicals",c:["Pouring one product into another"]},
+ {g:"safety",a:"Section 4: First aid",c:["Chemical in someone's eye: which SDS section?"]}];
+function matchBoard2(){
+ const pairs=[],used=new Set(),prods=[];
+ const add=(a,c)=>{if(used.has(a))return false;used.add(a);pairs.push([a,c]);return true};
+ const lp=one(MPOOL.filter(x=>x.g==="lotta"));if(Math.random()<.75)add(lp.a,one(lp.c));
+ const nP=Math.random()<.5?1:2;
+ for(const f of pickN(FACT.filter(x=>x.p!=="Bubblegum Infusions"),14)){if(prods.length>=nP)break;if(prods.every(p=>okWith(p.p,f.p))){prods.push(f);add(f.p,cap(one(f.w)))}}
+ for(const m of pickN(MPOOL,MPOOL.length)){if(pairs.length>=4)break;
+  if(m.a==="Membership"&&used.has("Join in 72 hrs: we refund today's wash"))continue;
+  if(m.g==="close"&&used.has("Membership"))continue;
+  if(m.a.startsWith("All the LUV")&&used.has("Ceramic Extreme"))continue;
+  if(m.a.startsWith("True LUV")&&used.has("Graphene"))continue;
+  if(m.g==="lotta"&&pairs.some(p=>MPOOL.find(x=>x.a===p[0]&&x.g==="lotta")))continue;
+  add(m.a,one(m.c))}
+ return pickN(pairs.slice(0,4),4);
+}
 /* Member Match boards */
 const KW={"Bug Remover":["bug"],"Wheel Cleaner":["wheel","brake","rim"],"Tire Shine":["tire"],"Carnauba Wax":["shine","dull","sharp"],"Ceramic Extreme":["ceramic","rain","protect","roll off"],"Graphene":["graphene","protection","best"],"X55 Drying Agent":["spot","roll off"],"Glass Cleaner":["windshield","glass"],"TPR 100":["film","filthy"],"Cleantech":["speck","rust"]};
 function matchBoard(){
@@ -948,7 +985,7 @@ function playMatch(){
   <div class="mu"><div id="mL"></div><div id="mR"></div></div><div class="fb" id="fb"></div>`;
  const tb=$("#tb");if(tb)tb.onclick=()=>{if(charge>=1){charge=0;turbo=5}};
  const updSh=()=>{$("#sh").textContent=free?"Free misses ×"+free:""};updSh();
- const deal=()=>{pairs=(m=>[m[0],...pickN(m.slice(1),3)])(matchBoard());done=0;L=null;
+ const deal=()=>{pairs=matchBoard2();done=0;L=null;
   left=pickN(pairs.map((p,i)=>({i,t:p[1]})),4);right=pickN(pairs.map((p,i)=>({i,t:p[0]})),4);
   $("#mL").innerHTML=left.map(o=>`<button class="mb cu" data-l="${o.i}">“${esc(o.t)}”</button>`).join("");
   $("#mR").innerHTML=right.map(o=>`<button class="mb an" data-r="${o.i}">${esc(o.t)}</button>`).join("");
@@ -958,7 +995,7 @@ function playMatch(){
   if(L==null){$("#fb").textContent="Tap a customer first.";return}
   const r=+b.dataset.r,lb=$(`[data-l="${L}"]`);
   if(r===L){streak++;const pts=Math.round((100+Math.min(5,streak-1)*10)*(has("lotta")?1.5:1)*(turbo>0?2:1));score+=pts;[lb,b].forEach(x=>{x.classList.remove("sel");x.classList.add("ok")});done++;L=null;
-   const ans=pairs[r][0];$("#fb").innerHTML=`+${pts} · <b>${esc(ans)}</b>`+(ans.startsWith("Lotta")?": tires, wax and wheels for $7 more than the $10.":"");
+   const ans=pairs[r][0];$("#fb").innerHTML=`+${pts} · <b>${esc(ans)}</b>`+(ans.startsWith("Lotta")||ans==="$7"?": Lotta LUV adds tires, wax and wheels for $7 more than the $10.":"");
    if(done===4){const bon=Math.round(100*(has("tire")?2:1)*(has("lotta")?1.5:1));score+=bon;$("#fb").innerHTML=`Board cleared! +${bon}`;lock=true;later(()=>{lock=false;deal()},600)}}
   else{streak=0;if(free>0){free--;updSh()}else score=Math.max(0,score-10);b.classList.add("no");lock=true;later(()=>{b.classList.remove("no");lock=false},450);$("#fb").innerHTML=`Not quite. “${esc(pairs[L][1])}” needs <b>${esc(pairs[L][0])}</b>.`}};
  if($("#hint"))$("#hint").onclick=e=>{e.stopPropagation();if(!hints||lock)return;const o=left.find(x=>!$(`[data-l="${x.i}"]`).classList.contains("ok"));if(!o)return;hints--;$("#hint").textContent=`Hint (${hints})`;$("#hint").disabled=!hints;
