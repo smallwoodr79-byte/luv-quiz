@@ -356,7 +356,9 @@ const NEED=[
  ["My tires look so faded.","Can you make it shine?","Something a step up from basic.","I want it looking sharp, tires too.","It's been looking kind of dull lately.","Got a job interview tomorrow.","Family photos this weekend.","Selling it Saturday, want it to look good.","Date night. Want it looking good."],
  ["My wheels are always brown from brake dust.","It's supposed to rain all week.","I want something that protects the paint.","Road trip next week. I want the paint protected.","Is there anything better than wax?"],
  ["Just drove it off the lot!","Give me your very best.","What's this Graphene I keep hearing about?","I want the most protection you've got."]];
-const WHY=[["Just wants clean","Basic clean","Basic clean","Asked for the cheapest","Basic clean"],["Faded tires: Tire Shine","Wants shine: carnauba wax","Step up from basic","Shine plus tires","Looks dull: carnauba wax + Triple Foam","First impression: shine + tires","Photos: shine + tires","Selling it: looks matter","Date night: shine + tires"],["Brake dust: 2X Wheel Cleaner","Rain coming: ceramic beads it off","Paint protection: Ceramic Extreme","Protection before a trip: ceramic","Beyond wax: Ceramic Extreme"],["New car: Graphene","Wants the best","Graphene is only in True LUV","Most protection: Graphene"]];
+const WHY=[["Just wants clean","Basic clean","Basic clean","Asked for the cheapest","Basic clean"],["Faded tires: Tire Shine","Wants shine: carnauba wax","Step up from basic","Shine plus tires","Looks dull: carnauba wax + Triple Foam","First impression: shine + tires","Photos: shine + tires","Selling it: looks matter","Date night: shine + tires"],["Brake dust: Wheel Cleaner (doubled in All the LUV and up)","Rain coming: wax or ceramic beads it off","Paint protection: Ceramic Extreme","Protection before a trip: ceramic","Beyond wax: Ceramic Extreme"],["New car: Graphene","Wants the best: True LUV","Graphene is only in True LUV","Most protection: Graphene"]];
+const ACC=[[[0],[0],[0],[0],[0]],[[1,2,3],[1,2,3],[1,2,3],[1,2,3],[1,2,3],[1,2,3],[1,2,3],[1,2,3],[1,2,3]],[[1,2,3],[1,2,3],[2,3],[2,3],[2,3]],[[2,3],[3],[3],[3]]];
+const fitTxt=a=>a.map(i=>PK[i][0]).join(a.length>2?", ":" or ").replace(/, ([^,]*)$/," or $1");
 const LOTTA_ADD="Tire Shine, Carnauba Bath, Wheel Cleaner and Triple Foam Conditioner";
 const PITCH=[
  ["What do I get for $7 more?","Shiny tires, a carnauba wax shine that helps rain bead off, and clean wheels.",["A longer pass through the tunnel and extra drying time so it comes out spotless.","Ceramic protection and double wheel cleaner, our best paint protection."]],
@@ -370,7 +372,7 @@ const PITCH=[
  ["What's Triple Foam Conditioner?","The colorful foam in Lotta LUV and up. It conditions the paint and helps the wax shine.",["The colorful foam in every wash. It's mostly for show and doesn't do much.","A ceramic coating that's only in True LUV, our top package."]]];
 const SINGLE=[10,17,22,27],MEM=[22.99,29.99,36.99,41.99],OFTN=[[1,1,1,1,1,1],[4,8,4,8,8,8,2,2,2]];
 const OFTEN=[
- ["I only wash it about once a month.","First wash since summer, honestly.","Just passing through town.","Once every few weeks, maybe.","It's a rental, returning it tomorrow.","I only wash it before special occasions."],
+ ["I only wash it about once a month.","First wash since summer, honestly.","Just passing through town.","Every couple of months, maybe.","It's a rental, returning it tomorrow.","I only wash it before special occasions."],
  ["I'm here pretty much every week.","It gets dirty every day on my commute.","I wash it every Saturday.","With this pollen I'd come every few days.","I drive for Uber, it has to stay spotless.","Two kids and a dog. It's always dirty.","Maybe twice a month.","Every other week, usually.","I come in a couple times a month."]];
 const carSVG=c=>`<svg viewBox="0 0 260 110"><ellipse cx="130" cy="100" rx="110" ry="7" fill="#000" opacity=".3"/><path d="M20 78 Q22 52 60 48 L88 24 Q96 18 110 18 H170 Q184 18 194 28 L214 48 Q244 52 244 78 Z" fill="${c}"/><path d="M96 28 H128 V48 H76 Z M136 28 H168 Q176 28 182 34 L196 48 H136 Z" fill="#cfe8ff" opacity=".9"/><circle cx="70" cy="82" r="17" fill="#111"/><circle cx="70" cy="82" r="7" fill="#999"/><circle cx="192" cy="82" r="17" fill="#111"/><circle cx="192" cy="82" r="7" fill="#999"/></svg>`;
 function playRush(){
@@ -395,7 +397,7 @@ function playRush(){
   const [tier,k]=deck.shift();last=[tier,k];
   const often=Math.random()<.6?1:0;const oi=Math.floor(Math.random()*OFTEN[often].length),fam=has("graphene")&&n%5===0;
   const lines=Math.random()<.5?[NEED[tier][k],OFTEN[often][oi]]:[OFTEN[often][oi],NEED[tier][k]];
-  car={tier,budget:tier===0&&k===3,often,cnt:OFTN[often][oi],why:WHY[tier][k],fam,col:["#ff3d7f","#2ec4e6","#f5b700","#e8eef7","#5b6cff","#12a07a","#c0392b"][Math.floor(Math.random()*7)]};
+  car={tier,acc:ACC[tier][k],budget:tier===0&&k===3,often,cnt:OFTN[often][oi],why:WHY[tier][k],fam,col:["#ff3d7f","#2ec4e6","#f5b700","#e8eef7","#5b6cff","#12a07a","#c0392b"][Math.floor(Math.random()*7)]};
   pat=P;busy=false;selP=null;selT=null;mark();
   [...pk,...ty].forEach(b=>b.classList.remove("right","wrong","hint"));
   $("#lane").innerHTML=`<div class="say">“${esc(lines.join(" "))}”</div>${carSVG(car.col)}${fam?'<div class="clues"><span style="background:var(--gold);color:#0d1b2a">Family Plan car · 2×</span></div>':""}<div class="pat"><div id="pt" style="width:100%"></div></div>`;
@@ -419,10 +421,10 @@ function playRush(){
  const judge=timeout=>{
   if(car.pitch)return car.ans(null);
   busy=true;
-  const pOK=selP===car.tier,pOver=selP!=null&&selP>car.tier&&!car.budget,tOK=selT===car.often;
-  pk[car.tier].classList.add("right");ty[car.often].classList.add("right");
+  const pOK=selP!=null&&car.acc.includes(selP),pOver=selP!=null&&selP>Math.max(...car.acc)&&!car.budget,tOK=selT===car.often,useP=pOK?selP:car.acc[0];
+  car.acc.forEach(i=>pk[i].classList.add("right"));ty[car.often].classList.add("right");
   if(selP!=null&&!pOK)pk[selP].classList.add(pOver?"hint":"wrong");if(selT!=null&&!tOK)ty[selT].classList.add("wrong");
-  const c=car.cnt,sc=c*SINGLE[car.tier],mc=MEM[car.tier],typeWhy=car.often?`About ${c} washes a month: ${c} × $${SINGLE[car.tier]} = $${sc} single vs $${mc} membership${sc<mc?` (just $${(mc-sc).toFixed(2)} more for unlimited washes)`:""} → Membership`:`About ${c} wash${c>1?"es":""} a month: $${sc} single vs $${mc} membership → Single wash`;
+  const c=car.cnt,sc=c*SINGLE[useP],mc=MEM[useP],typeWhy=car.often?`About ${c} washes a month: ${c} × $${SINGLE[useP]} = $${sc} single vs $${mc} membership${sc<mc?` (just $${(mc-sc).toFixed(2)} more for unlimited washes)`:""} → Membership`:`About ${c} wash${c>1?"es":""} a month: $${sc} single vs $${mc} membership → Single wash`;
   let pts=0,head,saved=false;
   if(timeout){streak=0;mult=1;score=Math.max(0,score-20);head='<strong style="color:var(--bad)">Driver left.</strong>'}
   else{
@@ -430,17 +432,17 @@ function playRush(){
    if(full){streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));if(has("tire")&&bonus<15){left+=1;bonus++}}
    else if(forgive){forgive--;saved=true}
    else{streak=0;mult=1}
-   const step=full&&car.tier===1?50:0;pts=Math.round(((pOK?100:0)+(tOK?100:0)+(full?40*pat/P:0)+step)*mult*(car.fam?2:1));score+=pts;
-   head=full?`<strong style="color:var(--ok)">${car.tier===1?"Smart step-up! ":"Perfect fit! "}+${pts}</strong>`:`<strong>${pts?"+"+pts:"No sale"}</strong>${saved?" · Ceramic Shield kept your streak":""}`;
+   const step=0;pts=Math.round(((pOK?100:0)+(tOK?100:0)+(full?40*pat/P:0)+step)*mult*(car.fam?2:1));score+=pts;
+   head=full?`<strong style="color:var(--ok)">Good fit! +${pts}</strong>`:`<strong>${pts?"+"+pts:"No sale"}</strong>${saved?" · Ceramic Shield kept your streak":""}`;
   }
-  $("#fb").innerHTML=`${head} ${esc(car.why)} → <strong>${PK[car.tier][0]}</strong>${pOver?` (${PK[selP][0]} is more than they need)`:""}${car.tier===1?`: for $7 more than First LUV they get ${LOTTA_ADD}`:""}. ${typeWhy}.`;
+  $("#fb").innerHTML=`${head} ${esc(car.why)} → <strong>${fitTxt(car.acc)}</strong>${car.acc.length>1?" all fit":""}${pOver?` (${PK[selP][0]} is more than they need)`:""}${car.acc.includes(1)&&selP===0?`. Lotta LUV adds ${LOTTA_ADD} for $7 more`:""}. ${typeWhy}.`;
   $("#ys").textContent=score;$("#mu").textContent="×"+mult.toFixed(1);
   later(next,timeout||!(pOK&&tOK)?2200:1100);
  };
  const tryJudge=()=>{mark();if(selP!=null&&selT!=null&&!busy)judge(false)};
  pk.forEach((b,i)=>b.onclick=()=>{if(busy)return;selP=i;tryJudge()});
  ty.forEach((b,i)=>b.onclick=()=>{if(busy)return;selT=i;tryJudge()});
- if($("#hint"))$("#hint").onclick=e=>{if(!hints||busy)return;hints--;if(car.pitch){const o=[...document.querySelectorAll("#po .opt")].find(b=>PITCH.some(q=>q[1]===b.textContent));if(o)o.classList.add("hint");e.target.textContent=`Hint (${hints} left)`;if(!hints)e.target.disabled=true;return}pk[car.tier].classList.add("hint");ty[car.often].classList.add("hint");e.target.textContent=`Hint (${hints} left)`;if(!hints)e.target.disabled=true};
+ if($("#hint"))$("#hint").onclick=e=>{if(!hints||busy)return;hints--;if(car.pitch){const o=[...document.querySelectorAll("#po .opt")].find(b=>PITCH.some(q=>q[1]===b.textContent));if(o)o.classList.add("hint");e.target.textContent=`Hint (${hints} left)`;if(!hints)e.target.disabled=true;return}car.acc.forEach(i=>pk[i].classList.add("hint"));ty[car.often].classList.add("hint");e.target.textContent=`Hint (${hints} left)`;if(!hints)e.target.disabled=true};
  next();
  every(()=>{
   el+=.1;left-=.1;if(!busy){pat-=.1;if($("#pt"))$("#pt").style.width=Math.max(0,pat/P*100)+"%";if(pat<=0)judge(true)}
@@ -649,10 +651,11 @@ const offer=(k,m)=>m?`${PKN[k]} membership ($${MEM[k]}/mo)`:`${PKN[k]} single ($
 function qCombo(){
  const tier=Math.floor(Math.random()*4),k=Math.floor(Math.random()*NEED[tier].length),need=NEED[tier][k],m=Math.random()<.5,often=one(OFTEN[m?1:0]);
  const said=Math.random()<.5?`${need} ${often}`:`${often} ${need}`;
- const alts=[[tier,!m],[tier===3?2:tier+1,m],[tier===0?1:tier-1,m],[3,true],[0,false]].filter(([a,b])=>!(a===tier&&b===m));
- const seen=new Set([tier+"|"+m]),wr=[];for(const [a,b] of alts){const key=a+"|"+b;if(!seen.has(key)){seen.add(key);wr.push(offer(a,b))}if(wr.length===3)break}
+ const acc=ACC[tier][k],pick=one(acc),ok=(a,b)=>acc.includes(a)&&b===m;
+ const cand=[[pick,!m],...[0,1,2,3].filter(a=>!acc.includes(a)).map(a=>[a,m]),...[0,1,2,3].filter(a=>a!==pick).map(a=>[a,!m])];
+ const seen=new Set(),wr=[];for(const [a,b] of cand){const key=a+"|"+b;if(!ok(a,b)&&!seen.has(key)){seen.add(key);wr.push(offer(a,b))}if(wr.length===3)break}
  const q=one([`Customer: “${said}” What do you recommend?`,`At the pay station you hear: “${said}” Best offer?`,`Your coworker's customer says, “${said}” What should they recommend?`,`A driver rolls up: “${said}” What fits them?`]);
- return{q,o:[offer(tier,m),...wr],e:`${WHY[tier][k]}. ${m?"Washes 2+ times a month, so membership.":"Doesn't wash often, so a single wash."}`};
+ return{q,o:[offer(pick,m),...wr],e:`${WHY[tier][k]}: ${fitTxt(acc)}${acc.length>1?" all fit":""}. ${m?"Washes 2+ times a month, so membership.":"Doesn't wash often, so a single wash."}`};
 }
 const ADD7=["Tire Shine, carnauba wax, Wheel Cleaner and Triple Foam","Shiny tires, a wax shine that beads water, and clean wheels","Tires, wheels and wax: the things people actually notice"];
 function qSeven(){
@@ -675,7 +678,7 @@ function genQ(mix){
 }
 /* short prompts for Lane Runner: problem -> product */
 function laneQ(){
- if(Math.random()<.3){const k=Math.floor(Math.random()*4),pk=[["Just wants it clean, once a month","Asks for the cheapest wash"],["Shiny tires, cheapest wash?","Wants a step up from basic","Faded tires, cheapest wash?"],["Ceramic, cheapest wash?","Rain all week, wants protection"],["Graphene: which wash?","Wants your very best"]][k];
+ if(Math.random()<.3){const k=Math.floor(Math.random()*4),pk=[["Just wants it clean, once a month","Asks for the cheapest wash"],["Shiny tires, cheapest wash?","Faded tires, cheapest wash?","Wax shine, cheapest wash?"],["Ceramic, cheapest wash?","Ceramic protection, cheapest wash?"],["Graphene: which wash?","Wants your very best"]][k];
   const lab=["First LUV $10","Lotta LUV $17","All the LUV $22","True LUV $27"],w=pickN([0,1,2,3].filter(x=>x!==k),2);
   if(Math.random()<.25)return{p:one(["Washes every week","Comes in twice a month","Drives for Uber, always dirty"]),a:"Membership",w:pickN(["First LUV $10","Lotta LUV $17","True LUV $27"],2)};
   return{p:one(pk),a:lab[k],w:w.map(x=>lab[x])}}
@@ -686,9 +689,9 @@ function laneQ(){
 /* Pay Station lines */
 function panicQ(){
  const r=Math.random();
- if(r<.15){const x=one(PANIC);return{l:x[0],a:x[1]}}
- const tier=Math.floor(Math.random()*4),need=one(NEED[tier]),a=[0,1,2,2][tier];
- if(r<.5)return{l:one(OFTEN[1])+" "+need,a:3};
+ if(r<.15){const x=one(PANIC);return{l:x[0],a:x[0].startsWith("Brake dust")?[1,2]:[x[1]]}}
+ const tier=Math.floor(Math.random()*4),k=Math.floor(Math.random()*NEED[tier].length),need=NEED[tier][k],a=[...new Set(ACC[tier][k].map(i=>[0,1,2,2][i]))];
+ if(r<.5)return{l:one(OFTEN[1])+" "+need,a:[3]};
  if(r<.65)return{l:one(OFTEN[0])+" "+need,a};
  return{l:need,a};
 }
@@ -698,7 +701,7 @@ function matchBoard(){
  const prods=[];for(const f of pickN(FACT.filter(x=>!["Lime Off","Bubblegum Infusions"].includes(x.p)),14)){if(prods.every(p=>okWith(p.p,f.p)))prods.push(f);if(prods.length===3)break}
  const bad=prods.flatMap(p=>KW[p.p]||[]),clean=l=>!bad.some(k=>l.toLowerCase().includes(k));
  const pk=[["First LUV · $10",NEED[0]],["Lotta LUV · $17",NEED[1]],["All the LUV · $22",NEED[2]],["True LUV · $27",NEED[3]]].map(([a,ls])=>[a,ls.filter(clean)]).filter(x=>x[1].length);
- const lotta=pk.find(x=>x[0].startsWith("Lotta")),others=pickN(pk.filter(x=>x!==lotta),1);
+ const lotta=pk.find(x=>x[0].startsWith("Lotta")),others=pk.filter(x=>x[0].startsWith("First"));
  const pairs=[[lotta[0],one(lotta[1])],...others.map(x=>[x[0],one(x[1])]),["Membership",one(OFTEN[1])],...prods.map(f=>{const k=GIVE[f.p]||"~~",pool=f.s.concat(f.c).filter(x=>!x.toLowerCase().includes(k));return[f.p,one(pool)]})];
  if(Math.random()<.5)pairs.splice(1,1,["Join in 72 hrs: refund today's wash",one(["Already paid, now wants to join","Paid for a single, then decided to join"])]);
  return pairs.slice(0,6);
@@ -848,14 +851,14 @@ function playPanic(){
   P=Math.max(2.6,(has("presoak")?5.2:4)-t*.02)+bonus;pat=P;busy=false;btns.forEach(b=>b.className="pkg");
   $("#lane").innerHTML=`<div class="say">“${esc(cur.l)}”</div><div style="max-width:220px;margin:0 auto">${carSVG(COLS[Math.floor(Math.random()*COLS.length)])}</div>${fam?'<div class="clues"><span style="background:var(--gold);color:#0d1b2a">Rush bonus · 2×</span></div>':""}<div class="pat"><div id="pt" style="width:100%"></div></div>`;
   if($("#hint"))$("#hint").disabled=!hints};
- const miss=(msg)=>{busy=true;if(forgive>0){forgive--;msg+=" (streak kept)"}else{streak=0;mult=1}score=Math.max(0,score-20);btns[cur.a].classList.add("right");$("#fb").innerHTML=msg+" <b>"+PANS[cur.a][0]+"</b>: "+PWHY[cur.a];later(next,1700)};
+ const miss=(msg)=>{busy=true;if(forgive>0){forgive--;msg+=" (streak kept)"}else{streak=0;mult=1}score=Math.max(0,score-20);cur.a.forEach(j=>btns[j].classList.add("right"));$("#fb").innerHTML=msg+" <b>"+cur.a.map(j=>PANS[j][0]).join(" or ")+"</b>: "+PWHY[cur.a[0]];later(next,1700)};
  const pick=i=>{if(busy||!cur)return;
-  if(i===cur.a){busy=true;streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));const pts=Math.round((100+pat*30)*mult*(cur.fam?2:1));score+=pts;btns[i].classList.add("right");
+  if(cur.a.includes(i)){busy=true;streak++;mult=Math.min(2,1+streak*(has("lotta")?.2:.1));const pts=Math.round((100+pat*30)*mult*(cur.fam?2:1));score+=pts;btns[i].classList.add("right");
    const add=[0,7,12,0][i];extra+=add;$("#ex").textContent="$"+extra;if(has("tire"))bonus=Math.min(3,bonus+.5);
    $("#fb").innerHTML=`+${pts}! `+(i===1?"That's $7 more than the $10, and the right call.":i===3?"New member!":i===2?"Matched their need.":"Right call. Not everyone needs more.");later(next,550)}
   else{btns[i].classList.add("wrong");miss("Not quite.")}};
  btns.forEach((b,i)=>b.onclick=()=>pick(i));
- if($("#hint"))$("#hint").onclick=()=>{if(!hints||busy)return;hints--;$("#hint").textContent=`Hint (${hints} left)`;btns[cur.a].classList.add("hint");$("#hint").disabled=true};
+ if($("#hint"))$("#hint").onclick=()=>{if(!hints||busy)return;hints--;$("#hint").textContent=`Hint (${hints} left)`;cur.a.forEach(j=>btns[j].classList.add("hint"));$("#hint").disabled=true};
  keyH=e=>{if(e.type==="keydown"&&"1234".includes(e.key)&&e.key.length===1)pick(+e.key-1)};addEventListener("keydown",keyH);addEventListener("keyup",keyH);
  next();
  every(()=>{t+=.1;const s=Math.floor(t);
