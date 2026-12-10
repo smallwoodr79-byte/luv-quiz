@@ -10,6 +10,7 @@ h1{font:800 clamp(36px,7vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8
 .q{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--pink);border-radius:12px;padding:18px 20px;margin-bottom:14px}
 .q:hover,.q:focus-visible{border-color:var(--pink);outline:none}.q b{font:800 26px/1.1 "Barlow Condensed";display:block}.q span{color:var(--mut)}.q em{display:block;font-style:normal;font-weight:600;color:var(--ok);margin-top:6px}
 .soon{opacity:.55;border-left-color:var(--line)}
+.q.arc{border-left-color:#2ec4e6;background:linear-gradient(90deg,color-mix(in srgb,#2ec4e6 14%,var(--card)),var(--card))}
 </style></head><body>
 <header><h1>LUV team quizzes</h1><p id="hi">Pick a quiz. Pass each level to unlock the next.</p></header>
 <main id="list"></main>
@@ -19,6 +20,6 @@ const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const who=ld("kyw-who");
 if(who)document.getElementById("hi").textContent=`Hi, ${who.name.split(" ")[0]}. Pick a quiz. Pass each level to unlock the next.`;
-document.getElementById("list").innerHTML=Q.map(([p,t,d,k])=>{let s="";if(who){const g=ld(k+who.name.toLowerCase().replace(/[^a-z]/g,"")+"|"+who.store);const n=g?Object.keys(g.passed||{}).length:0;s=n?`<em>${n===3?"✓ All 3 levels passed":`✓ ${n} of 3 levels passed`}</em>`:""}return `<a class="q" href="${p}/"><b>${esc(t)}</b><span>${esc(d)}</span>${s}</a>`}).join("")+`<div class="q soon"><b>More coming soon</b><span>New quizzes will show up here.</span></div>`;
+document.getElementById("list").innerHTML=Q.map(([p,t,d,k])=>{let s="";if(who){const g=ld(k+who.name.toLowerCase().replace(/[^a-z]/g,"")+"|"+who.store);const n=g?Object.keys(g.passed||{}).length:0;s=n?`<em>${n===3?"✓ All 3 levels passed":`✓ ${n} of 3 levels passed`}</em>`:""}return `<a class="q" href="${p}/"><b>${esc(t)}</b><span>${esc(d)}</span>${s}</a>`}).join("")+`<a class="q arc" href="arcade/"><b>🎮 LUV Arcade</b><span>Play games, beat your coworkers' ghosts, climb the leaderboard. Passing quizzes unlocks power-ups and prizes.</span></a>`+`<div class="q soon"><b>More coming soon</b><span>New quizzes will show up here.</span></div>`;
 }</script>
 </body></html>
