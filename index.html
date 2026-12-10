@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUV Team Quizzes</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1220);--ink:light-dark(#0d1b2a,#e8eef7);--mut:light-dark(#4a5868,#9fb0c4);--deep:light-dark(#0a3a91,#08245c);--pink:#ff3d7f;--card:light-dark(#f3f6fb,#121c2f);--line:light-dark(#d6dee9,#24324a);--ok:#12805c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif}
+header{background:var(--deep);color:#fff;padding:40px max(5vw,16px)}main{padding:28px max(5vw,16px);max-width:760px;margin:0 auto}
+h1{font:800 clamp(36px,7vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;max-width:760px}header p{margin:0;color:#cfdcf5;max-width:760px}
+.q{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--pink);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.q:hover,.q:focus-visible{border-color:var(--pink);outline:none}.q b{font:800 26px/1.1 "Barlow Condensed";display:block}.q span{color:var(--mut)}.q em{display:block;font-style:normal;font-weight:600;color:var(--ok);margin-top:6px}
+.soon{opacity:.55;border-left-color:var(--line)}
+</style></head><body>
+<header><h1>LUV team quizzes</h1><p id="hi">Pick a quiz. Pass each level to unlock the next.</p></header>
+<main id="list"></main>
+<script>{
+const Q=[["wash","Know Your Wash","What every product does for the customer","kyw-p:"],["sell","Sell the LUV","Packages, prices and how to recommend them","svl-p:"]];
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const who=ld("kyw-who");
+if(who)document.getElementById("hi").textContent=`Hi, ${who.name.split(" ")[0]}. Pick a quiz. Pass each level to unlock the next.`;
+document.getElementById("list").innerHTML=Q.map(([p,t,d,k])=>{let s="";if(who){const g=ld(k+who.name.toLowerCase().replace(/[^a-z]/g,"")+"|"+who.store);const n=g?Object.keys(g.passed||{}).length:0;s=n?`<em>${n===3?"✓ All 3 levels passed":`✓ ${n} of 3 levels passed`}</em>`:""}return `<a class="q" href="${p}/"><b>${esc(t)}</b><span>${esc(d)}</span>${s}</a>`}).join("")+`<div class="q soon"><b>More coming soon</b><span>New quizzes will show up here.</span></div>`;
+}</script>
+</body></html>
